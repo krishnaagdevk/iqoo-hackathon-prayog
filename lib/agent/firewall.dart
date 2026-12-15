@@ -77,6 +77,17 @@ const _units = <String, String>{
   'second': 's',
   'सेकंड': 's',
   'sec': 's',
+  'सेकेंड': 's',
+  'सेकण्ड': 's',
+  'सेकेण्ड': 's',
+  'centimetres': 'cm',
+  'centimeters': 'cm',
+  'centimetre': 'cm',
+  'centimeter': 'cm',
+  'metres': 'm',
+  'meters': 'm',
+  'metre': 'm',
+  'meter': 'm',
   'cm': 'cm',
   'µT': 'µT',
   'μT': 'µT',
@@ -132,7 +143,10 @@ final _lastWord = RegExp(r'([A-Za-z\u0900-\u0963\u0966-\u097F]+)\s*$');
 bool _isCount(String s, RegExpMatch m) {
   final next = _nextWord.matchAsPrefix(s, m.end)?[1]?.toLowerCase();
   final last = _lastWord.firstMatch(s.substring(0, m.start))?[1]?.toLowerCase();
-  return _counted.contains(next) || last == 'run' || last == 'माप';
+  return _counted.contains(next) ||
+      last == 'run' ||
+      last == 'माप' ||
+      last == 'रन';
 }
 
 final _number = RegExp(
@@ -141,12 +155,35 @@ final _number = RegExp(
 final _letter = RegExp(r'[A-Za-z\u0900-\u0963\u0966-\u097F]'); // not the danda
 
 String _normalise(String s) {
-  var out = s.replaceAllMapped(
-    RegExp('[०-९]'),
-    (m) => '${m[0]!.codeUnitAt(0) - 0x0966}',
-  );
-  out = out.replaceAll('m/s^2', 'm/s²').replaceAll('m/s2', 'm/s²');
-  return out.replaceAllMapped(RegExp(r'''[^\s,.;:!?।()"'\-]+'''), (m) {
+  var out = s
+      .replaceAll(RegExp(r'[*_`$\\]'), '')
+      .replaceAll('−', '-') // a real minus sign
+      .replaceAllMapped(
+        RegExp('[０-９]'),
+        (m) => '${m[0]!.codeUnitAt(0) - 0xFF10}',
+      )
+      .replaceAllMapped(
+        RegExp('[०-९]'),
+        (m) => '${m[0]!.codeUnitAt(0) - 0x0966}',
+      );
+  out = out.replaceAllMapped(RegExp(r'(?<![\d.])\.(\d)'), (m) => '0.${m[1]}');
+  // Every way of writing metres per second squared becomes one.
+  out = out
+      .replaceAll(
+        RegExp(
+          r'(metres|meters|metre|meter) per second squared',
+          caseSensitive: false,
+        ),
+        'm/s²',
+      )
+      .replaceAll(RegExp(r'm\s*[·.]?\s*s\s*(⁻²|\^-2)'), 'm/s²')
+      .replaceAll(
+        RegExp(r'मीटर\s*(/|प्रति\s*)\s*सेक(ं|े)?(ड|ण्ड|ेंड)\s*(²|\^2|वर्ग)?'),
+        'm/s²',
+      )
+      .replaceAll('m/s^2', 'm/s²')
+      .replaceAll('m/s2', 'm/s²');
+  return out.replaceAllMapped(RegExp(r"""[^\s,.;:!?।()"'\-]+"""), (m) {
     final v = _words[m[0]!.toLowerCase()];
     return v == null ? m[0]! : '$v';
   });
@@ -166,6 +203,14 @@ String? _unitAt(String s, int from) {
   return null;
 }
 
+/// The ledger value as it would be written in [unit], or null if the units do not convert.
+double? _valueIn(LedgerEntry e, String unit) {
+  if (e.unit == unit) return e.value;
+  if (unit == 'm' && e.unit == 'cm') return e.value / 100;
+  if (unit == 'cm' && e.unit == 'm') return e.value * 100;
+  return null;
+}
+
 bool _close(double n, double value, double tolerance) {
   final diff = (n - value).abs();
   return value == 0
@@ -173,13 +218,70 @@ bool _close(double n, double value, double tolerance) {
       : diff <= tolerance + 1e-12 && diff / value.abs() <= 0.01;
 }
 
+final _uncertaintyWords = RegExp(
+  r'uncertaint|error|±|अनिश्चितत|त्रुटि',
+  caseSensitive: false,
+);
+final _negation = RegExp(r'\bnot\b|\bnever\b|नहीं');
+
+/// Facts that are always wrong, or ratios the measurements do not show.
+String? _wrongClaim(String s, List<LedgerEntry> ledger) {
+  final t = s.toLowerCase();
+  if (!_negation.hasMatch(t)) {
+    for (final r in [
+      RegExp(r'\blonger\b[^.!?।]*\b(faster|quicker|less time|shorter period)\b'),
+      RegExp(r'\bshorter\b[^.!?।]*\b(slower|more time|longer period)\b'),
+      RegExp(r'(लंबी|लम्बी)[^.!?।]*(तेज़|तेज|जल्दी|कम समय)'),
+      RegExp(r'छोटी[^.!?।]*(धीमा|धीमी|धीरे|ज़्यादा समय|अधिक समय)'),
+      RegExp(r'\b(farther|further)\b[^.!?।]*\b(stronger|increases|bigger|larger)\b'),
+      RegExp(r'\b(closer|nearer)\b[^.!?।]*\b(weaker|decreases|smaller)\b'),
+    ]) {
+      final m = r.firstMatch(t);
+      if (m != null) return m[0];
+    }
+  }
+  // "twice", "half": only allowed about periods, and only if the measured periods really have that ratio.
+  final ratios = <String, double>{
+    r'twice|double|doubled|दोगुन|दुगुन|दुगन|दोगुना': 2,
+    r'thrice|triple|tripled|तिगुन': 3,
+    r'half|halved|आधा|आधी': 0.5,
+  };
+  final periods = [
+    for (final e in ledger)
+      if (e.id.endsWith('.t')) e.value,
+  ];
+  for (final MapEntry(key: words, value: ratio) in ratios.entries) {
+    final m = RegExp('\\b(?:$words)').firstMatch(t) ?? RegExp(words).firstMatch(t);
+    if (m == null) continue;
+    final aboutTime = RegExp(r'period|time|swing|took|long|समय|आवर्तकाल|झूल').hasMatch(t);
+    final aboutG = RegExp(r'\bg\b|gravity|गुरुत्व').hasMatch(t);
+    var shown = false;
+    for (final a in periods) {
+      for (final b in periods) {
+        if (a != b && ((a / b) / ratio - 1).abs() < 0.05) shown = true;
+      }
+    }
+    if (!aboutTime || aboutG || !shown) return m[0];
+  }
+  return null;
+}
+
 /// True only if every number in [sentence] matches a measured value (and unit).
 Verdict checkSentence(String sentence, List<LedgerEntry> ledger) {
   if (sentence.trim().isEmpty) return const Verdict(false, []);
   final s = _normalise(sentence);
+  final wrong = _wrongClaim(s, ledger);
+  if (wrong != null) return Verdict(false, [wrong]);
   final matches = _number.allMatches(s).toList();
+  final breaks = [
+    for (final m in RegExp(
+      r'[;,]|\s(?:and|while|but|whereas|और|जबकि|लेकिन)\s',
+    ).allMatches(s))
+      m.end,
+  ];
+  int clauseOf(int pos) => breaks.where((e) => e <= pos).length;
   final bad = <String>[];
-  final found = <(String, List<LedgerEntry>)>[];
+  final found = <(String, List<LedgerEntry>, int)>[];
   for (var i = 0; i < matches.length; i++) {
     final m = matches[i];
     final text = m[0]!;
@@ -203,27 +305,47 @@ Verdict checkSentence(String sentence, List<LedgerEntry> ledger) {
         ? 0
         : text.substring(dot + 1).split(RegExp('[eE]')).first.length;
     final tolerance = 0.5 * pow(10, -decimals);
+    // Words just before this number say whether it is an uncertainty.
+    final gap = s.substring(i == 0 ? 0 : matches[i - 1].end, m.start);
+    final isUncertainty = _uncertaintyWords.hasMatch(gap);
     final hits = [
       for (final e in ledger)
-        if ((unit ?? '') == e.unit && _close(n, e.value, tolerance)) e,
+        if (e.label.contains('uncertainty') == isUncertainty &&
+            _valueIn(e, unit ?? '') != null &&
+            _close(n, _valueIn(e, unit ?? '')!, tolerance))
+          e,
     ];
     final shown = unit == null ? text : '$text $unit';
-    hits.isEmpty ? bad.add(shown) : found.add((shown, hits));
+    hits.isEmpty ? bad.add(shown) : found.add((shown, hits, clauseOf(m.start)));
   }
-  // If the sentence names one string length, its other numbers must come from that run.
-  final lengths = {
-    for (final (_, hits) in found)
-      for (final e in hits)
-        if (e.id.endsWith('.l')) e.value,
-  };
-  if (lengths.length == 1) {
-    final runs = {
-      for (final e in ledger)
-        if (e.id.endsWith('.l') && e.value == lengths.single) e.source,
+  // Each clause that names one string length: its other numbers must come from that run.
+  // A clause that names none keeps the length of the one before it.
+  Set<String>? context;
+  final clauses = {for (final f in found) f.$3}.toList()..sort();
+  for (final c in clauses) {
+    final inClause = [
+      for (final f in found)
+        if (f.$3 == c) f,
+    ];
+    bool isLength(LedgerEntry e) => e.id.endsWith('.l');
+    final lengths = {
+      for (final (_, hits, _) in inClause)
+        for (final e in hits)
+          if (isLength(e)) e.value,
     };
-    for (final (shown, hits) in found) {
+    if (lengths.length == 1) {
+      context = {
+        for (final e in ledger)
+          if (isLength(e) && e.value == lengths.single) e.source,
+      };
+    } else if (lengths.length > 1) {
+      context = null;
+    }
+    if (context == null) continue;
+    for (final (shown, hits, _) in inClause) {
+      if (hits.any(isLength)) continue;
       if (!hits.any(
-        (e) => runs.contains(e.source) || !e.source.startsWith('run'),
+        (e) => context!.contains(e.source) || !e.source.startsWith('run'),
       )) {
         bad.add(shown);
       }
