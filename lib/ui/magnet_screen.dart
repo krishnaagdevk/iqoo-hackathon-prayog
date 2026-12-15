@@ -79,7 +79,7 @@ class _MagnetScreenState extends State<MagnetScreen> {
   @override
   void dispose() {
     _sub?.cancel();
-    lab.stopTalking();
+    lab.leave();
     super.dispose();
   }
 

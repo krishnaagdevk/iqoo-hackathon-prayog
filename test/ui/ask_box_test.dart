@@ -90,7 +90,7 @@ void main() {
     voice.gate = Completer<void>();
     final done = lab.askAbout('go on');
     await Future<void>.delayed(const Duration(milliseconds: 10));
-    lab.stopTalking();
+    lab.leave();
     voice.gate!.complete();
     await done;
     expect(voice.stops, greaterThan(0));

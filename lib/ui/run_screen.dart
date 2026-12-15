@@ -166,7 +166,7 @@ class _RunScreenState extends State<RunScreen> {
     }
     await _frames?.cancel();
     _frames = null;
-    final RunResult r;
+    final RunResult? r;
     try {
       r = widget.replay == null
           ? await lab.measure(cm, eyesFree: widget.eyesFree)
@@ -177,7 +177,7 @@ class _RunScreenState extends State<RunScreen> {
     } finally {
       if (widget.eyesFree) await lab.native.dim(false);
     }
-    if (!mounted) return;
+    if (!mounted || r == null) return;
     setState(() {
       _last = r;
       _measuring = false;
@@ -200,7 +200,7 @@ class _RunScreenState extends State<RunScreen> {
   void dispose() {
     _frames?.cancel();
     _field?.cancel();
-    lab.stopTalking();
+    lab.leave();
     if (widget.eyesFree) lab.native.dim(false);
     super.dispose();
   }

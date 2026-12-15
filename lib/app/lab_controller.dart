@@ -95,6 +95,26 @@ class LabController extends ChangeNotifier {
 
   MagnetRun magnet = MagnetRun();
   final _done = <Tool>{};
+  int _session = 0; // raised when an experiment starts or the screen is left
+  Completer<void>? _measureDone;
+  DateTime? _savedWhen;
+  String _title = '';
+  final _asked = <String>[];
+  bool _stale(int s) => s != _session;
+
+  /// Leaving a screen: end any run, drop everything still in flight and go quiet.
+  /// Does not notify, so it is safe to call from dispose.
+  void leave() {
+    _session++;
+    _quiet = true;
+    if (_measureDone?.isCompleted == false) _measureDone!.complete();
+    voice.stop();
+  }
+
+  Future<void> _sayIn(int s, String text, {bool ai = false, bool record = true}) async {
+    if (_stale(s)) return;
+    await say(text, ai: ai, record: record);
+  }
   int _decisions = 0; // AI choices in this experiment, the plan included
   bool _repeated = false, _repeatPending = false;
 
@@ -163,12 +183,6 @@ class LabController extends ChangeNotifier {
   /// Second tap on the microphone: stop and use what was heard.
   Future<void> stopListening() => voice.finish();
 
-  /// Leaving a screen: stop speaking and drop any AI sentences still coming.
-  void stopTalking() {
-    _quiet = true;
-    voice.stop();
-  }
-
   /// A follow-up question about the result. The numbers it may quote are the ledger's.
   Future<void> askAbout(String question) async {
     var q = question.trim();
@@ -178,12 +192,17 @@ class LabController extends ChangeNotifier {
       await say(tr('ai_${(aiProblem ?? LlmProblem.failed).name}', lang));
       return;
     }
+    final session = _session;
     answering = true;
     _quiet = false;
     notifyListeners();
     try {
-      await _sayExplanation(question: q);
+      await _sayExplanation(session, question: q);
       aiWorked();
+      if (!_stale(session)) {
+        _asked.add(q);
+        if (_savedWhen != null) await _saveSession();
+      }
     } catch (e) {
       aiFailed(e);
     } finally {
@@ -192,9 +211,9 @@ class LabController extends ChangeNotifier {
     }
   }
 
-  Future<void> _sayExplanation({String? question}) async {
+  Future<void> _sayExplanation(int session, {String? question}) async {
     await for (final s in explain(ledger, lang, llm, question: question)) {
-      if (_quiet) break;
+      if (_quiet || _stale(session)) break;
       await say(s, ai: s != tr('removed', lang));
     }
   }
@@ -219,6 +238,10 @@ class LabController extends ChangeNotifier {
     fitPlot = [];
     magnet = MagnetRun();
     state = LabState.setup;
+    _session++;
+    if (_measureDone?.isCompleted == false) _measureDone!.complete();
+    _savedWhen = null;
+    _asked.clear();
     isReplay = false;
     _fixedConclusion = '';
     _done.clear();
@@ -262,16 +285,19 @@ class LabController extends ChangeNotifier {
   }
 
   /// One pendulum run: collect frames until 10 full swings or 30 s.
-  Future<RunResult> measure(double lengthCm, {required bool eyesFree}) async {
+  Future<RunResult?> measure(double lengthCm, {required bool eyesFree}) async {
+    final session = _session;
     state = LabState.ready;
     samples = [];
     plot = [];
     notifyListeners();
     final done = Completer<void>();
+    _measureDone = done;
     var checkedAt = 0;
     swings = 0;
     double? first;
     final sub = native.bob().listen((f) {
+      if (_stale(session)) return;
       first ??= f.sample.t;
       if (f.sample.t - first! < 1) return; // skip the hand letting go
       samples.add(f.sample);
@@ -289,11 +315,13 @@ class LabController extends ChangeNotifier {
     await done.future.timeout(const Duration(seconds: 30), onTimeout: () {});
     await native.stopRun();
     await sub.cancel();
+    if (_stale(session)) return null;
     return addRun(lengthCm, samples);
   }
 
   /// Plays a recorded run through the same analysis as a live one. Always labelled REPLAY.
-  Future<RunResult> replay(Recording r, {double speed = 1}) async {
+  Future<RunResult?> replay(Recording r, {double speed = 1}) async {
+    final session = _session;
     isReplay = true;
     ballCm = r.bobDiameterM * 100;
     state = LabState.ready;
@@ -314,6 +342,7 @@ class LabController extends ChangeNotifier {
           pending = 0;
         }
       }
+      if (_stale(session)) return null;
       last = s.t;
       samples.add(s);
       if (s.conf >= 0.5) plot.add(s.x);
@@ -325,6 +354,7 @@ class LabController extends ChangeNotifier {
         notifyListeners();
       }
     }
+    if (_stale(session)) return null;
     return addRun(r.lengthM * 100, r.samples);
   }
 
@@ -373,11 +403,12 @@ class LabController extends ChangeNotifier {
 
   /// Speaks the result and, when all lengths are done, lets the agent finish.
   Future<void> report(RunResult r) async {
+    final session = _session;
     _log('template', describe(r), runId: r.id);
     if (r.ok) lastResult = describe(r);
     await say(describe(r));
-    if (!r.ok || okRuns < plan.valuesCm.length) return;
-    await _agent();
+    if (_stale(session) || !r.ok || okRuns < plan.valuesCm.length) return;
+    await _agent(session);
   }
 
   List<RunResult> get _good => [
@@ -386,8 +417,8 @@ class LabController extends ChangeNotifier {
   ];
 
   /// The AI picks each next step from the allowed ones. Code does the step.
-  Future<void> _agent() async {
-    while (state != LabState.saved) {
+  Future<void> _agent(int session) async {
+    while (state != LabState.saved && !_stale(session)) {
       final allowed = allowedTools(
         state,
         plan.experiment,
@@ -409,6 +440,7 @@ class LabController extends ChangeNotifier {
             aiFailed(e);
           },
         );
+        if (_stale(session)) return;
         if (!failed) aiWorked();
       }
       _log('tool', tool.name);
@@ -419,14 +451,14 @@ class LabController extends ChangeNotifier {
           _repeatPending = true;
           state = LabState.setup;
           notifyListeners();
-          await say(tr('repeatRun', lang));
+          await _sayIn(session, tr('repeatRun', lang));
           return;
         case Tool.fit:
-          await _fit();
+          await _fit(session);
         case Tool.compare:
-          await _compare();
+          await _compare(session);
         case Tool.saveRecord:
-          await explainAndSave('Simple pendulum');
+          await explainAndSave('Simple pendulum', session);
         case Tool.measurePendulum || Tool.measureMagnet:
           return; // never allowed once runs are done
       }
@@ -445,7 +477,7 @@ class LabController extends ChangeNotifier {
         'Choose checkSetup only if the g values disagree by more than their uncertainty.';
   }
 
-  Future<void> _fit() async {
+  Future<void> _fit(int session) async {
     final good = _good;
     state = LabState.fitted;
     notifyListeners();
@@ -463,11 +495,11 @@ class LabController extends ChangeNotifier {
         0;
     if (slower) {
       _fixedConclusion = tr('longerSlower', lang);
-      await say(_fixedConclusion);
+      await _sayIn(session, _fixedConclusion);
     }
   }
 
-  Future<void> _compare() async {
+  Future<void> _compare(int session) async {
     final good = _good;
     if (good.length < 2) return;
     for (final a in good) {
@@ -475,7 +507,7 @@ class LabController extends ChangeNotifier {
         final limit =
             3 * sqrt(a.g!.sigma * a.g!.sigma + b.g!.sigma * b.g!.sigma);
         if ((a.g!.value - b.g!.value).abs() > limit) {
-          return say(tr('disagree', lang));
+          return _sayIn(session, tr('disagree', lang));
         }
       }
     }
@@ -491,9 +523,13 @@ class LabController extends ChangeNotifier {
           'fit',
         ),
       );
-    await say(meanResult(g: mean.value, sigma: mean.sigma, lang: lang));
+    await _sayIn(
+      session,
+      meanResult(g: mean.value, sigma: mean.sigma, lang: lang),
+    );
     final last = good.last;
-    await say(
+    await _sayIn(
+      session,
       tr(
         lengthShare(last.lengthM, last.fit!) > 0.5 ? 'rulerMain' : 'timingMain',
         lang,
@@ -501,32 +537,49 @@ class LabController extends ChangeNotifier {
     );
   }
 
-  Future<void> explainAndSave(String title) async {
+  /// Saves the record at once, lets the AI explain, then saves it again with the AI's lines.
+  Future<void> explainAndSave(String title, int session) async {
+    _title = title;
+    _savedWhen = now();
+    await _saveSession();
+    if (_stale(session)) return;
     if (aiAvailable) {
       _quiet = false;
       try {
-        await _sayExplanation();
+        await _sayExplanation(session);
         aiWorked();
       } catch (e) {
         aiFailed(e);
       }
+      if (_stale(session)) return;
     }
+    await _saveSession();
+    if (_stale(session)) return;
+    _log('tool', 'save_record');
+    state = LabState.saved;
+    notifyListeners();
+    await say(tr('saved', lang));
+  }
+
+  /// Writes the current experiment to its one file. Built before the write, so leaving cannot mix experiments.
+  Future<void> _saveSession() {
     final aiLines = [
       for (var i = 0; i < said.length; i++)
         if (saidAi[i]) said[i],
     ];
     final blocked = ledger.events.where((e) => e.kind == 'blocked').length;
     final magnetic = plan.experiment == Experiment.magnet;
-    await store.save(
+    return store.save(
       Session(
-        DateTime.now(),
-        isReplay ? '$title (REPLAY)' : title,
+        _savedWhen!,
+        isReplay ? '$_title (REPLAY)' : _title,
         question,
         [
           for (final e in ledger.entries)
             '${e.source}: ${e.label} = ${e.value.toStringAsFixed(3)} ${e.unit}',
           for (var i = 0; i < said.length; i++)
             if (!saidAi[i]) said[i],
+          for (final q in _asked) 'Q: $q',
         ],
         List.of(plot),
         lang: lang,
@@ -558,13 +611,10 @@ class LabController extends ChangeNotifier {
         model: aiLines.isEmpty ? '' : llm.name,
       ),
     );
-    _log('tool', 'save_record');
-    state = LabState.saved;
-    notifyListeners();
-    await say(tr('saved', lang));
   }
 
   Future<void> reportMagnet(LawFit fit) async {
+    final session = _session;
     ledger
       ..add(
         LedgerEntry(
@@ -597,9 +647,11 @@ class LabController extends ChangeNotifier {
           ),
         );
     }
+    final raw = await native.rawField();
+    if (_stale(session)) return;
     _log(
       'tool',
-      'fit(B ∝ d^n) n=${fit.exponent.toStringAsFixed(2)}, raw sensor: ${await native.rawField()}',
+      'fit(B ∝ d^n) n=${fit.exponent.toStringAsFixed(2)}, raw sensor: $raw',
     );
     state = LabState.fitted;
     final sorted = [...magnet.readings]..sort((a, b) => a.cm.compareTo(b.cm));
@@ -608,10 +660,11 @@ class LabController extends ChangeNotifier {
       for (final r in sorted) fit.k * pow(r.cm, fit.exponent).toDouble(),
     ];
     _fixedConclusion = tr('fieldFalls', lang);
-    await say(
+    await _sayIn(
+      session,
       '${magnetResult(exponent: fit.exponent, sigma: fit.sigma, lang: lang)} $_fixedConclusion',
     );
-    await explainAndSave('Magnet field');
+    await explainAndSave('Magnet field', session);
   }
 
   /// Debug only: keep a real run for the replay tests.

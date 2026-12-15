@@ -192,7 +192,7 @@ void main() {
         Recording(.5, .04, data),
         speed: double.infinity,
       );
-      expect(replayed.g!.value, live.g!.value);
+      expect(replayed!.g!.value, live.g!.value);
       expect(b.isReplay, isTrue);
       expect(a.isReplay, isFalse);
     },
@@ -211,7 +211,7 @@ void main() {
       Recording(.25, .04, syntheticSwing(lengthM: .25, ampDeg: 7)),
       speed: double.infinity,
     );
-    await c.report(r1);
+    await c.report(r1!);
     expect(
       c.ledger.events.any(
         (e) =>
