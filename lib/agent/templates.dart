@@ -49,6 +49,7 @@ const _t = <String, List<String>>{
     'रीप्ले: पहले से रिकॉर्ड किया हुआ, लाइव नहीं।',
   ],
   'replayButton': ['Replay a recorded run', 'रिकॉर्ड किया रन दोबारा देखें'],
+  'calibrate': ['Calibrate colour', 'रंग कैलिब्रेट करें'],
   'labelAi': ['AI', 'AI'],
   'labelMeasured': ['Measured', 'मापा हुआ'],
   'askHint': ['Ask about this result', 'इस नतीजे के बारे में पूछें'],
@@ -117,6 +118,9 @@ String pendulumResult({
 }) => lang == 'hi'
     ? '${lengthCm.round()} cm डोरी का आवर्तकाल ${period.toStringAsFixed(2)} s है और g = ${g.toStringAsFixed(2)} ± ${sigma.toStringAsFixed(2)} m/s²।'
     : 'With a ${lengthCm.round()} cm string the period is ${period.toStringAsFixed(2)} s and g = ${g.toStringAsFixed(2)} ± ${sigma.toStringAsFixed(2)} m/s².';
+
+String useLength(double cm, String lang) =>
+    lang == 'hi' ? '${cm.round()} cm की डोरी लटकाएँ।' : 'Hang the ${cm.round()} cm string.';
 
 String meanResult({required double g, required double sigma, required String lang}) => lang == 'hi'
     ? 'औसत g = ${g.toStringAsFixed(2)} ± ${sigma.toStringAsFixed(2)} m/s²।'

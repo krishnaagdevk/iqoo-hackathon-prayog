@@ -57,11 +57,14 @@ class _RunScreenState extends State<RunScreen> {
     if (widget.replay != null) return; // a replay needs no camera
     final ok = await lab.native.requestCamera();
     if (!mounted) return;
-    if (!ok) return unawaited(lab.say(tr('noCamera', lab.lang)));
+    if (!ok) return unawaited(lab.say(tr('noCamera', lab.lang), record: false));
     setState(() => _camera = true);
     _listen();
     _field = lab.native.field().listen((v) => _tilt = atan2(v[4], v[5]) * 180 / pi);
-    if (widget.eyesFree) await lab.say(tr('setupPendulum', lab.lang));
+    if (widget.eyesFree) {
+      await lab.say(tr('setupPendulum', lab.lang), record: false);
+      if (mounted) await lab.say(useLength(lab.nextLengthCm, lab.lang), record: false);
+    }
   }
 
   void _listen() {
@@ -94,35 +97,59 @@ class _RunScreenState extends State<RunScreen> {
     return v != null && v >= 1 && v <= 8 ? v : null;
   }
 
-  /// Eyes-free: say what to fix, at most every 4 seconds.
-  void _coach() {
-    if (!widget.eyesFree || _measuring || lab.finished) return;
+  /// The one thing to fix first, said as an instruction. Null when ready.
+  String? get _problem {
+    if (!_camera) return tr('noCamera', lab.lang);
+    if (lab.tooHot) return tr('tooHot', lab.lang);
     final issues = _issues;
-    var text = issues.isEmpty ? tr('start', lab.lang) : issueText(issues.first, lab.lang);
-    if (issues.isNotEmpty && issues.first == SetupIssue.offCentre) {
-      text = tr(_centre.middle < 0 ? 'moveLeft' : 'moveRight', lab.lang);
-    }
-    if (text == _spoken || DateTime.now().difference(_spokenAt).inSeconds < 4) return;
+    if (issues.isEmpty) return null;
+    if (issues.first == SetupIssue.offCentre) return tr(_centre.middle < 0 ? 'moveLeft' : 'moveRight', lab.lang);
+    return issueText(issues.first, lab.lang);
+  }
+
+  /// Eyes-free: say what to fix, not over other speech, a new sentence at most every 4 s, the same one every 12 s.
+  void _coach() {
+    if (!widget.eyesFree || _measuring || lab.finished || lab.speaking) return;
+    final text = _problem ?? tr('start', lab.lang);
+    final since = lab.now().difference(_spokenAt).inSeconds;
+    if (since < 4 || (text == _spoken && since < 12)) return;
     _spoken = text;
-    _spokenAt = DateTime.now();
-    lab.say(text);
+    _spokenAt = lab.now();
+    lab.say(text, record: false);
   }
 
   Future<void> _run() async {
+    if (lab.finished) {
+      if (lab.lastResult.isNotEmpty) await lab.say(lab.lastResult, record: false);
+      return;
+    }
     final cm = _lengthCm;
-    if (_measuring || cm == null || _ballSize == null || !_live || lab.tooHot || _issues.isNotEmpty) return;
+    if (_measuring) return;
+    if (cm == null || _ballSize == null || !_live || lab.tooHot || _issues.isNotEmpty) {
+      final why = _problem;
+      if (widget.eyesFree && why != null) await lab.say(why, record: false);
+      return;
+    }
     lab.ballCm = _ballSize!;
     setState(() {
       _measuring = true;
       _last = null;
     });
     // Speech finishes before the tone starts.
-    if (widget.eyesFree) await lab.say(tr('measuring', lab.lang));
+    if (widget.eyesFree) {
+      await lab.say(tr('measuring', lab.lang), record: false);
+      await lab.native.dim(true);
+    }
     await _frames?.cancel();
     _frames = null;
-    final r = widget.replay == null
-        ? await lab.measure(cm, eyesFree: widget.eyesFree)
-        : await lab.replay(widget.replay![lab.okRuns % widget.replay!.length], speed: widget.replaySpeed);
+    final RunResult r;
+    try {
+      r = widget.replay == null
+          ? await lab.measure(cm, eyesFree: widget.eyesFree)
+          : await lab.replay(widget.replay![lab.okRuns % widget.replay!.length], speed: widget.replaySpeed);
+    } finally {
+      if (widget.eyesFree) await lab.native.dim(false);
+    }
     if (!mounted) return;
     setState(() {
       _last = r;
@@ -137,6 +164,7 @@ class _RunScreenState extends State<RunScreen> {
       _length.text = _lengthText();
     });
     if (widget.replay == null) _listen();
+    if (widget.eyesFree) await lab.say(useLength(lab.nextLengthCm, lab.lang), record: false);
   }
 
   @override
@@ -144,6 +172,7 @@ class _RunScreenState extends State<RunScreen> {
     _frames?.cancel();
     _field?.cancel();
     lab.stopTalking();
+    if (widget.eyesFree) lab.native.dim(false);
     super.dispose();
   }
 
@@ -154,6 +183,13 @@ class _RunScreenState extends State<RunScreen> {
       appBar: AppBar(
         title: Text(widget.eyesFree ? 'Eyes-free pendulum' : (widget.replay != null ? 'Replay' : 'Pendulum')),
         actions: [
+          if (widget.eyesFree)
+            IconButton(
+              tooltip: tr('calibrate', lab.lang),
+              icon: const Icon(Icons.palette),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              onPressed: _measuring ? null : lab.native.calibrateColour,
+            ),
           IconButton(
             tooltip: 'Audit log',
             icon: const Icon(Icons.fact_check),
@@ -175,26 +211,25 @@ class _RunScreenState extends State<RunScreen> {
         ),
   );
 
-  Widget _eyesFree() => Column(
-    children: [
-      if (_camera) _previewBox,
-      Expanded(
-        child: Semantics(
-          button: true,
-          label: _measuring ? tr('measuring', lab.lang) : tr('start', lab.lang),
-          child: InkWell(
-            onTap: _run,
+  Widget _eyesFree() => Semantics(
+    key: const Key('eyesFree'),
+    button: true,
+    excludeSemantics: true,
+    label: _measuring ? tr('measuring', lab.lang) : tr('start', lab.lang),
+    child: InkWell(
+      key: const Key('eyesFreeButton'),
+      onTap: _run,
+      child: Column(
+        children: [
+          if (_camera) IgnorePointer(child: _previewBox),
+          Expanded(
             child: Center(
-              child: Text(
-                lab.said.isEmpty ? '' : lab.said.last,
-                style: const TextStyle(fontSize: 24),
-                textAlign: TextAlign.center,
-              ),
+              child: Text(lab.caption, style: const TextStyle(fontSize: 24), textAlign: TextAlign.center),
             ),
           ),
-        ),
+        ],
       ),
-    ],
+    ),
   );
 
   Widget _sighted(BuildContext context) {

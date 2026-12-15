@@ -40,6 +40,10 @@ class LabController extends ChangeNotifier {
   final saidAi = <bool>[]; // parallel to [said]: written by the AI path
   bool _quiet = false; // set by stopTalking
   bool answering = false;
+  String caption = ''; // the last thing said, saved or not
+  String lastResult = ''; // the last result sentence, for saying it again
+  int _speaking = 0;
+  bool get speaking => _speaking > 0;
   bool isReplay = false; // stays true until the next experiment is started
   List<Sample> samples = [];
   List<double> plot = [];
@@ -93,12 +97,21 @@ class LabController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> say(String text, {bool ai = false}) async {
+  /// [record] false is for guidance, which is spoken and shown but not kept in the practical record.
+  Future<void> say(String text, {bool ai = false, bool record = true}) async {
     if (ai && _quiet) return;
-    said.add(text);
-    saidAi.add(ai);
+    caption = text;
+    if (record) {
+      said.add(text);
+      saidAi.add(ai);
+    }
+    _speaking++;
     notifyListeners();
-    await voice.speak(text, lang: lang);
+    try {
+      await voice.speak(text, lang: lang);
+    } finally {
+      _speaking--;
+    }
   }
 
   /// Leaving a screen: stop speaking and drop any AI sentences still coming.
@@ -149,6 +162,7 @@ class LabController extends ChangeNotifier {
     runs.clear();
     said.clear();
     saidAi.clear();
+    caption = lastResult = '';
     ledger.clear();
     samples = [];
     plot = [];
@@ -286,6 +300,7 @@ class LabController extends ChangeNotifier {
   /// Speaks the result and, when all lengths are done, lets the agent finish.
   Future<void> report(RunResult r) async {
     _log('template', describe(r), runId: r.id);
+    if (r.ok) lastResult = describe(r);
     await say(describe(r));
     if (!r.ok || okRuns < plan.valuesCm.length) return;
     await _agent();

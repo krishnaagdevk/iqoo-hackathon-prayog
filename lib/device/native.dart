@@ -31,6 +31,7 @@ class Native {
   Future<bool> requestCamera() async => await _device.invokeMethod<bool>('requestCamera') ?? false;
   Future<void> startRun({required bool eyesFree}) => _device.invokeMethod('startRun', {'eyesFree': eyesFree});
   Future<void> stopRun() => _device.invokeMethod('stopRun');
+  Future<void> dim(bool on) => _device.invokeMethod('dim', {'on': on});
   Future<void> calibrateColour() => _device.invokeMethod('calibrateColour');
   Future<bool> rawField() async => await _device.invokeMethod<bool>('rawField') ?? false;
   Future<String> writePdf(String title, List<List<String>> sections, List<double> plot) async =>

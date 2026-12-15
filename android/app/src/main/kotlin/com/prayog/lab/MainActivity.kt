@@ -57,6 +57,7 @@ class MainActivity : FlutterFragmentActivity() {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     result.success(null)
                 }
+                "dim" -> { setBrightness(call.argument<Boolean>("on") == true); result.success(null) }
                 "calibrateColour" -> { tracker.calibrateColour(); result.success(null) }
                 "rawField" -> result.success(field.isRaw)
                 "requestCamera" -> {
@@ -82,7 +83,14 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
+    private fun setBrightness(dim: Boolean) {
+        val lp = window.attributes
+        lp.screenBrightness = if (dim) 0.01f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        window.attributes = lp
+    }
+
     override fun onPause() {
+        setBrightness(false)
         tracker?.stopRun()
         super.onPause()
     }

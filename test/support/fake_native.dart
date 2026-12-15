@@ -10,6 +10,9 @@ class FakeNative extends Native {
   final bobs = StreamController<Frame>.broadcast(sync: true);
   final fields = StreamController<List<double>>.broadcast(sync: true);
   final calls = <String>[];
+  final dims = <bool>[];
+  @override
+  Future<void> dim(bool on) async => dims.add(on);
 
   @override
   Stream<Frame> bob() => bobs.stream;
