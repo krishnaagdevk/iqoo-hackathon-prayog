@@ -53,3 +53,6 @@ app.*.map.json
 
 # secrets
 .env
+
+.env.*
+!.env.example
