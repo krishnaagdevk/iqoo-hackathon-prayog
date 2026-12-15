@@ -50,3 +50,6 @@ app.*.map.json
 *.litertlm
 /android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
 .superpowers/
+
+# secrets
+.env

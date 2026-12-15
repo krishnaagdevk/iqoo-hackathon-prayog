@@ -21,7 +21,24 @@ ExperimentPlan planByKeywords(String q) {
   final s = q.toLowerCase();
   bool any(List<String> words) => words.any(s.contains);
   if (any(['magnet', 'chumbak', 'चुंबक', 'चुम्बक'])) return _planFor(Experiment.magnet);
-  if (any(['pendulum', 'swing', 'string', 'gravity', 'डोरी', 'धागा', 'धागे', 'झूल', 'लोलक', 'गुरुत्व', 'dori', 'dhaga', 'jhool', 'jhul', 'lolak', 'gurutva'])) {
+  if (any([
+    'pendulum',
+    'swing',
+    'string',
+    'gravity',
+    'डोरी',
+    'धागा',
+    'धागे',
+    'झूल',
+    'लोलक',
+    'गुरुत्व',
+    'dori',
+    'dhaga',
+    'jhool',
+    'jhul',
+    'lolak',
+    'gurutva',
+  ])) {
     return _planFor(Experiment.pendulum);
   }
   return _planFor(Experiment.unsupported);
@@ -29,19 +46,24 @@ ExperimentPlan planByKeywords(String q) {
 
 Future<ExperimentPlan> planQuestion(String q, Llm llm) async {
   try {
-    final r = await llm.json(
-      'Classify the student question. pendulum: swinging, string length, period or gravity. '
+    final r = await llm
+        .json(
+          'Classify the student question. pendulum: swinging, string length, period or gravity. '
           'magnet: magnetic field and distance. unsupported: anything else.',
-      q,
-      {
-        'type': 'object',
-        'properties': {
-          'experiment': {'type': 'string', 'enum': [for (final e in Experiment.values) e.name]},
-        },
-        'required': ['experiment'],
-        'additionalProperties': false,
-      },
-    ).timeout(const Duration(seconds: 8));
+          q,
+          {
+            'type': 'object',
+            'properties': {
+              'experiment': {
+                'type': 'string',
+                'enum': [for (final e in Experiment.values) e.name],
+              },
+            },
+            'required': ['experiment'],
+            'additionalProperties': false,
+          },
+        )
+        .timeout(const Duration(seconds: 8));
     return _planFor(Experiment.values.byName(r['experiment'] as String));
   } catch (_) {
     return planByKeywords(q);
@@ -49,17 +71,26 @@ Future<ExperimentPlan> planQuestion(String q, Llm llm) async {
 }
 
 Future<Tool> nextTool(Set<Tool> allowed, String context, Llm llm) async {
-  final fallback = [Tool.fit, Tool.saveRecord, Tool.checkSetup].firstWhere(allowed.contains, orElse: () => allowed.first);
+  final fallback = [
+    Tool.fit,
+    Tool.saveRecord,
+    Tool.checkSetup,
+  ].firstWhere(allowed.contains, orElse: () => allowed.first);
   if (allowed.length == 1) return allowed.first;
   try {
-    final r = await llm.json('Pick the next lab step.', context, {
-      'type': 'object',
-      'properties': {
-        'tool': {'type': 'string', 'enum': [for (final t in allowed) t.name]},
-      },
-      'required': ['tool'],
-      'additionalProperties': false,
-    }).timeout(const Duration(seconds: 4));
+    final r = await llm
+        .json('Pick the next lab step.', context, {
+          'type': 'object',
+          'properties': {
+            'tool': {
+              'type': 'string',
+              'enum': [for (final t in allowed) t.name],
+            },
+          },
+          'required': ['tool'],
+          'additionalProperties': false,
+        })
+        .timeout(const Duration(seconds: 4));
     final t = Tool.values.byName(r['tool'] as String);
     return allowed.contains(t) ? t : fallback;
   } catch (_) {
@@ -73,7 +104,8 @@ final _sentenceEnd = RegExp(r'[?!।\n]|\.(?=[^\d])');
 /// The model's explanation, sentence by sentence, only what passes the firewall.
 Stream<String> explain(Ledger l, String lang, Llm llm) async* {
   final facts = [for (final e in l.entries) '${e.label}: ${_fmt(e.value)} ${e.unit}'].join('; ');
-  final system = 'You explain a school physics result to a Class XI student in ${lang == 'hi' ? 'Hindi' : 'English'}. '
+  final system =
+      'You explain a school physics result to a Class XI student in ${lang == 'hi' ? 'Hindi' : 'English'}. '
       'At most 3 short sentences. Write digits, not number words. Put the unit after every measured number. '
       'Use only the numbers given. Add no new facts.';
   var blocked = 0;

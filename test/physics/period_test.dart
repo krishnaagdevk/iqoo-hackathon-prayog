@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prayog/physics/period.dart';
 import 'package:prayog/physics/types.dart';
+
 import '../support/synthetic.dart';
 
 void main() {
@@ -23,6 +24,8 @@ void main() {
     final still = [for (var i = 0; i < 600; i++) Sample(i / 60, 320, 200, 600, 1)];
     expect(estimatePeriod(still), isNull);
   });
-  test('null for fewer than 3 cycles', () =>
-      expect(estimatePeriod(syntheticSwing(lengthM: .5, ampDeg: 8, cycles: 2)), isNull));
+  test(
+    'null for fewer than 3 cycles',
+    () => expect(estimatePeriod(syntheticSwing(lengthM: .5, ampDeg: 8, cycles: 2)), isNull),
+  );
 }

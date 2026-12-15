@@ -1,4 +1,5 @@
 import 'dart:math';
+
 import 'package:prayog/physics/types.dart';
 
 double trueT0(double lengthM, double r) => 2 * pi * sqrt(lengthM * (1 + 0.4 * (r / lengthM) * (r / lengthM)) / 9.81);
@@ -28,13 +29,15 @@ List<Sample> syntheticSwing({
     final t = i / fps;
     if (rng.nextDouble() < drop) continue;
     final th = th0 * exp(-0.004 * t) * cos(2 * pi * t / period + 0.4);
-    out.add(Sample(
-      t + jitter * (2 * rng.nextDouble() - 1),
-      320 + pxPerM * lengthM * sin(th) + noisePx * gauss(),
-      pxPerM * lengthM * cos(th) + noisePx * gauss(),
-      area,
-      1,
-    ));
+    out.add(
+      Sample(
+        t + jitter * (2 * rng.nextDouble() - 1),
+        320 + pxPerM * lengthM * sin(th) + noisePx * gauss(),
+        pxPerM * lengthM * cos(th) + noisePx * gauss(),
+        area,
+        1,
+      ),
+    );
   }
   return out;
 }

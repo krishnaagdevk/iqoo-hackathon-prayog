@@ -1,4 +1,5 @@
 import 'dart:math';
+
 import 'types.dart';
 
 /// Period of the horizontal swing, or null if it cannot be fitted.

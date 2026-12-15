@@ -1,4 +1,5 @@
 import 'dart:math';
+
 import 'checks.dart';
 import 'period.dart';
 import 'types.dart';
@@ -30,7 +31,10 @@ Measured gravity({
 }
 
 RunResult analysePendulum(String id, List<Sample> s, {required double lengthM, double bobDiameterM = 0.04}) {
-  final good = [for (final p in s) if (p.conf >= 0.5) p];
+  final good = [
+    for (final p in s)
+      if (p.conf >= 0.5) p,
+  ];
   if (good.length < 30) return RunResult(id, lengthM, null, null, null, null, const [SetupIssue.bobNotFound]);
 
   final issues = <SetupIssue>{};
@@ -49,7 +53,11 @@ RunResult analysePendulum(String id, List<Sample> s, {required double lengthM, d
 
   final areas = [for (final p in good) p.area]..sort();
   final angle = swingAngleRad(
-      amplitudePx: fit.amplitudePx, bobAreaPx: areas[areas.length ~/ 2], bobDiameterM: bobDiameterM, lengthM: lengthM);
+    amplitudePx: fit.amplitudePx,
+    bobAreaPx: areas[areas.length ~/ 2],
+    bobDiameterM: bobDiameterM,
+    lengthM: lengthM,
+  );
   final angleDeg = angle * 180 / pi;
   if (angleDeg > 10) issues.add(SetupIssue.swingTooWide);
 
@@ -57,6 +65,13 @@ RunResult analysePendulum(String id, List<Sample> s, {required double lengthM, d
   if (g.value < 8.8 || g.value > 10.8) issues.add(SetupIssue.lengthLooksWrong);
 
   // A run with any problem reports no g, so there is no number to quote.
-  return RunResult(id, lengthM, fit, angleDeg, Measured(fit.period, fit.sigma, 's'),
-      issues.isEmpty ? g : null, issues.toList());
+  return RunResult(
+    id,
+    lengthM,
+    fit,
+    angleDeg,
+    Measured(fit.period, fit.sigma, 's'),
+    issues.isEmpty ? g : null,
+    issues.toList(),
+  );
 }
