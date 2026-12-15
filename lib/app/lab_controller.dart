@@ -36,6 +36,9 @@ class LabController extends ChangeNotifier {
   ExperimentPlan plan = const ExperimentPlan(Experiment.pendulum, [25, 100]);
   final runs = <RunResult>[];
   final said = <String>[];
+  final saidAi = <bool>[]; // parallel to [said]: written by the AI path
+  bool _quiet = false; // set by stopTalking
+  bool answering = false;
   List<Sample> samples = [];
   List<double> plot = [];
   bool busy = false;
@@ -88,10 +91,48 @@ class LabController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> say(String text) async {
+  Future<void> say(String text, {bool ai = false}) async {
+    if (ai && _quiet) return;
     said.add(text);
+    saidAi.add(ai);
     notifyListeners();
     await voice.speak(text, lang: lang);
+  }
+
+  /// Leaving a screen: stop speaking and drop any AI sentences still coming.
+  void stopTalking() {
+    _quiet = true;
+    voice.stop();
+  }
+
+  /// A follow-up question about the result. The numbers it may quote are the ledger's.
+  Future<void> askAbout(String question) async {
+    var q = question.trim();
+    if (q.isEmpty || answering) return;
+    if (q.length > 300) q = q.substring(0, 300);
+    if (!aiAvailable) {
+      await say(tr('ai_${(aiProblem ?? LlmProblem.failed).name}', lang));
+      return;
+    }
+    answering = true;
+    _quiet = false;
+    notifyListeners();
+    try {
+      await _sayExplanation(question: q);
+      aiWorked();
+    } catch (e) {
+      aiFailed(e);
+    } finally {
+      answering = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _sayExplanation({String? question}) async {
+    await for (final s in explain(ledger, lang, llm, question: question)) {
+      if (_quiet) break;
+      await say(s, ai: s != tr('removed', lang));
+    }
   }
 
   void _log(String kind, String detail, {String? runId}) => ledger.log(AuditEvent(kind, detail, runId: runId));
@@ -105,6 +146,7 @@ class LabController extends ChangeNotifier {
     plan = p;
     runs.clear();
     said.clear();
+    saidAi.clear();
     ledger.clear();
     samples = [];
     plot = [];
@@ -304,10 +346,9 @@ class LabController extends ChangeNotifier {
 
   Future<void> explainAndSave(String title) async {
     if (aiAvailable) {
+      _quiet = false;
       try {
-        await for (final s in explain(ledger, lang, llm)) {
-          await say(s);
-        }
+        await _sayExplanation();
         aiWorked();
       } catch (e) {
         aiFailed(e);

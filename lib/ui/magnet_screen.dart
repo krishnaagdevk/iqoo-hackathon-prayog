@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../agent/templates.dart';
 import '../app/lab_controller.dart';
+import 'ask_box.dart';
 import 'audit_screen.dart';
 import 'plot_painter.dart';
 
@@ -72,7 +73,7 @@ class _MagnetScreenState extends State<MagnetScreen> {
   @override
   void dispose() {
     _sub?.cancel();
-    lab.voice.stop();
+    lab.stopTalking();
     super.dispose();
   }
 
@@ -121,10 +122,8 @@ class _MagnetScreenState extends State<MagnetScreen> {
           if (_busy) const LinearProgressIndicator(),
           Text(_message),
           plotBox(context, lab.plot),
-          for (final s in lab.said.reversed)
-            Card(
-              child: Padding(padding: const EdgeInsets.all(12), child: Text(s)),
-            ),
+          if (lab.finished) AskBox(lab),
+          ...sayCards(lab),
         ],
       ),
     ),

@@ -44,6 +44,10 @@ const _t = <String, List<String>>{
     'ज़्यादातर अनिश्चितता डोरी की लंबाई नापने से आती है।',
   ],
   'timingMain': ['Most of the uncertainty comes from timing.', 'ज़्यादातर अनिश्चितता समय मापने से आती है।'],
+  'labelAi': ['AI', 'AI'],
+  'labelMeasured': ['Measured', 'मापा हुआ'],
+  'askHint': ['Ask about this result', 'इस नतीजे के बारे में पूछें'],
+  'askVoice': ['Ask by voice', 'बोलकर पूछें'],
   'tooHot': [
     'The phone is too hot. Let it cool before measuring.',
     'फ़ोन बहुत गर्म है। मापने से पहले उसे ठंडा होने दें।',

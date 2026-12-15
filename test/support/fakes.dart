@@ -7,6 +7,7 @@ class FakeLlm implements Llm {
   Object? fail; // thrown by json, and by text after its tokens
   bool ready;
   int jsonCalls = 0, textCalls = 0;
+  String lastSystem = '', lastUser = '';
   @override
   String get name => 'Fake';
   @override
@@ -22,6 +23,8 @@ class FakeLlm implements Llm {
   @override
   Stream<String> text(String system, String user) async* {
     textCalls++;
+    lastSystem = system;
+    lastUser = user;
     yield* Stream.fromIterable(tokens);
     if (fail != null) throw fail!;
   }

@@ -10,6 +10,7 @@ import '../app/lab_controller.dart';
 import '../device/native.dart';
 import '../physics/checks.dart';
 import '../physics/types.dart';
+import 'ask_box.dart';
 import 'audit_screen.dart';
 import 'plot_painter.dart';
 
@@ -128,7 +129,7 @@ class _RunScreenState extends State<RunScreen> {
   void dispose() {
     _frames?.cancel();
     _field?.cancel();
-    lab.voice.stop();
+    lab.stopTalking();
     super.dispose();
   }
 
@@ -232,10 +233,8 @@ class _RunScreenState extends State<RunScreen> {
         ],
         plotBox(context, lab.plot),
         if (lab.basicMode) Text(tr('ai_${lab.aiProblem!.name}', lab.lang)),
-        for (final s in lab.said.reversed)
-          Card(
-            child: Padding(padding: const EdgeInsets.all(12), child: Text(s)),
-          ),
+        if (lab.finished) AskBox(lab),
+        ...sayCards(lab),
         if (kDebugMode && lab.samples.isNotEmpty && !_measuring && _last != null)
           TextButton(
             onPressed: () async => lab.saveReplay((await getExternalStorageDirectory())!, _last!.lengthM * 100),
