@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
@@ -45,11 +47,13 @@ class Voice {
     try {
       return _ready = await _stt.initialize(
         onStatus: (s) {
+          debugPrint('voice status: $s');
           // 'notListening' also fires at the very start, before any error
           // arrives, so only 'done' ends a session.
           if (s == 'done') _finish();
         },
         onError: (e) {
+          debugPrint('voice error: ${e.errorMsg}');
           lastError = e.errorMsg;
           lastProblem = problemFor(e.errorMsg);
           _finish();
@@ -106,7 +110,11 @@ class Voice {
       const Duration(seconds: 12),
       onTimeout: () => null,
     );
-    if (text == null) lastProblem ??= VoiceProblem.noSpeech;
+    if (text == null) {
+      // Android reports 'done' a few ms before the real error, so give a late error time to arrive.
+      if (lastProblem == null) await Future<void>.delayed(const Duration(milliseconds: 400));
+      lastProblem ??= VoiceProblem.noSpeech;
+    }
     return text;
   }
 
