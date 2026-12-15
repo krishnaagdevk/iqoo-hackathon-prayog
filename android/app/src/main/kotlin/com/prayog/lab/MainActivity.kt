@@ -71,7 +71,8 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                 }
                 "writePdf" -> result.success(writeRecordPdf(this, call.argument("title")!!,
-                    call.argument("sections")!!, call.argument("plot")!!, call.argument<Int>("plotAfter") ?: -1))
+                    call.argument("sections")!!, call.argument("plot")!!, call.argument<Int>("plotAfter") ?: -1,
+                    call.argument<String>("xLabel") ?: "", call.argument<String>("yLabel") ?: ""))
                 else -> result.notImplemented()
             }
         }

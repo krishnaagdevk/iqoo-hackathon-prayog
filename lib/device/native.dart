@@ -54,10 +54,14 @@ class Native {
     List<List<String>> sections,
     List<double> plot,
     int plotAfter,
+    String xLabel,
+    String yLabel,
   ) async => (await _device.invokeMethod<String>('writePdf', {
     'title': title,
     'sections': sections,
     'plot': plot,
     'plotAfter': plotAfter,
+    'xLabel': xLabel,
+    'yLabel': yLabel,
   }))!;
 }

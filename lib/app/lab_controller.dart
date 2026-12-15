@@ -492,7 +492,7 @@ class LabController extends ChangeNotifier {
         case Tool.compare:
           await _compare(session);
         case Tool.saveRecord:
-          await explainAndSave('Simple pendulum', session);
+          await explainAndSave(tr('recordTitlePendulum', lang), session);
         case Tool.measurePendulum || Tool.measureMagnet:
           return; // never allowed once runs are done
       }
@@ -610,13 +610,14 @@ class LabController extends ChangeNotifier {
         question,
         [
           for (final e in ledger.entries)
-            '${e.source}: ${e.label} = ${e.value.toStringAsFixed(3)} ${e.unit}',
+            '${sourceLabel(e.source, lang)}: ${ledgerLabel(e.label, lang)} = ${e.value.toStringAsFixed(3)} ${e.unit}',
           for (var i = 0; i < said.length; i++)
             if (!saidAi[i]) said[i],
           for (final q in _asked) 'Q: $q',
         ],
         List.of(plot),
         lang: lang,
+        kind: magnetic ? 'magnet' : 'pendulum',
         aim: tr(magnetic ? 'aimMagnet' : 'aimPendulum', lang),
         method: tr(magnetic ? 'methodMagnet' : 'methodPendulum', lang),
         rows: magnetic
@@ -698,7 +699,7 @@ class LabController extends ChangeNotifier {
       session,
       '${magnetResult(exponent: fit.exponent, sigma: fit.sigma, lang: lang)} $_fixedConclusion',
     );
-    await explainAndSave('Magnet field', session);
+    await explainAndSave(tr('recordTitleMagnet', lang), session);
   }
 
   /// Debug only: keep a real run for the replay tests.

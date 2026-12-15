@@ -17,6 +17,7 @@ private const val PLOT_HEIGHT = 100f
 /** A4 pages. StaticLayout shapes Devanagari correctly. A new page starts when the next block would not fit. */
 fun writeRecordPdf(
     context: Context, title: String, sections: List<List<String>>, plot: List<Double>, plotAfter: Int,
+    xLabel: String, yLabel: String,
 ): String {
     val doc = PdfDocument()
     var number = 1
@@ -24,6 +25,7 @@ fun writeRecordPdf(
     var y = 40f
     val body = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f }
     val head = TextPaint(body).apply { textSize = 13f; isFakeBoldText = true }
+    val small = TextPaint(body).apply { textSize = 9f }
 
     fun newPage() {
         doc.finishPage(page)
@@ -44,7 +46,8 @@ fun writeRecordPdf(
 
     fun drawPlot() {
         if (plot.size < 3) return
-        if (y + PLOT_HEIGHT + 10 > BOTTOM) newPage()
+        if (y + PLOT_HEIGHT + 40 > BOTTOM) newPage()
+        if (yLabel.isNotEmpty()) write(yLabel, small)
         val lo = plot.minOrNull()!!
         val span = max(plot.maxOrNull()!! - lo, 1.0)
         val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; strokeWidth = 1f }
@@ -53,6 +56,7 @@ fun writeRecordPdf(
         fun py(v: Double) = (top + PLOT_HEIGHT - PLOT_HEIGHT * (v - lo) / span).toFloat()
         for (i in 1 until plot.size) page.canvas.drawLine(px(i - 1), py(plot[i - 1]), px(i), py(plot[i]), line)
         y += PLOT_HEIGHT + 10
+        if (xLabel.isNotEmpty()) write(xLabel, small)
     }
 
     write(title, TextPaint(head).apply { textSize = 18f })

@@ -190,6 +190,9 @@ const _t = <String, List<String>>{
     'Online voice is on: Google hears the audio of your questions.',
     'ऑनलाइन आवाज़ चालू है: Google आपके सवालों की आवाज़ सुनता है।',
   ],
+  'recordTitlePendulum': ['Simple pendulum', 'सरल लोलक'],
+  'recordTitleMagnet': ['Magnet field', 'चुंबक का क्षेत्र'],
+  'pdfRunsMagnet': ['Observations (distance, field)', 'प्रेक्षण (दूरी, क्षेत्र)'],
   'labelAi': ['AI', 'AI'],
   'labelMeasured': ['Measured', 'मापा हुआ'],
   'askHint': ['Ask about this result', 'इस नतीजे के बारे में पूछें'],
@@ -302,6 +305,43 @@ String aiOnline(String name, String lang) =>
 String aiSummaryText(int shown, int blocked, String lang) => lang == 'hi'
     ? 'दिखाए गए AI वाक्य: $shown। रोके गए: $blocked।'
     : 'AI sentences shown: $shown. Blocked: $blocked.';
+
+const _labels = <String, List<String>>{
+  'string length': ['string length', 'डोरी की लंबाई'],
+  'period': ['period', 'आवर्तकाल'],
+  'g': ['g', 'g'],
+  'uncertainty in g': ['uncertainty in g', 'g की अनिश्चितता'],
+  'average g': ['average g', 'औसत g'],
+  'uncertainty in average g': ['uncertainty in average g', 'औसत g की अनिश्चितता'],
+  'exponent of T against L': ['exponent of T against L', 'T का L के सापेक्ष घातांक'],
+  'exponent of field against distance': [
+    'exponent of field against distance',
+    'क्षेत्र का दूरी के सापेक्ष घातांक',
+  ],
+  'uncertainty in exponent': ['uncertainty in exponent', 'घातांक की अनिश्चितता'],
+  'distance': ['distance', 'दूरी'],
+};
+
+/// A ledger label in the record's language. Unknown labels are left as they are.
+String ledgerLabel(String label, String lang) {
+  final i = lang == 'hi' ? 1 : 0;
+  final fixed = _labels[label];
+  if (fixed != null) return fixed[i];
+  final m = RegExp(r'^field at (\d+) cm$').firstMatch(label);
+  if (m != null) return i == 1 ? '${m[1]} cm पर क्षेत्र' : label;
+  return label;
+}
+
+/// "run2" as "run 2" or "माप 2"; the fit and magnet sources by name.
+String sourceLabel(String source, String lang) {
+  final m = RegExp(r'^run(\d+)$').firstMatch(source);
+  if (m != null) return lang == 'hi' ? 'माप ${m[1]}' : 'run ${m[1]}';
+  return switch (source) {
+    'fit' => lang == 'hi' ? 'फ़िट' : 'fit',
+    'magnet' => lang == 'hi' ? 'चुंबक' : 'magnet',
+    _ => source,
+  };
+}
 
 String useLength(double cm, String lang) => lang == 'hi'
     ? '${cm.round()} cm की डोरी लटकाएँ।'

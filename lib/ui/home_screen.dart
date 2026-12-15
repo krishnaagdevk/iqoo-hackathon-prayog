@@ -231,11 +231,14 @@ class RecordsScreen extends StatelessWidget {
   final LabController lab;
 
   Future<void> _share(Session s) async {
+    final axes = recordAxes(s, s.lang);
     final path = await lab.native.writePdf(
       '${tr('pdfTitle', s.lang)}: ${s.title}',
       recordSections(s),
       s.plot,
       recordPlotAfter(s),
+      axes.$1,
+      axes.$2,
     );
     await SharePlus.instance.share(
       ShareParams(files: [XFile(path, mimeType: 'application/pdf')]),

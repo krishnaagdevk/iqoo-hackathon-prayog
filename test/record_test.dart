@@ -12,6 +12,7 @@ import 'support/fakes.dart';
 import 'support/synthetic.dart';
 
 void main() {
+  recordTranslationTests();
   TestWidgetsFlutterBinding.ensureInitialized();
   test(
     'a session keeps its new fields, and an old file without them still opens',
@@ -145,4 +146,49 @@ class SilentVoice extends Voice {
   Future<void> speak(String text, {required String lang}) async {}
   @override
   Future<void> stop() async {}
+}
+
+void recordTranslationTests() {
+  test('ledger labels and sources are translated', () {
+    expect(ledgerLabel('string length', 'hi'), isNot('string length'));
+    expect(ledgerLabel('string length', 'en'), 'string length');
+    expect(ledgerLabel('field at 8 cm', 'hi'), contains('8 cm'));
+    expect(ledgerLabel('field at 8 cm', 'hi'), isNot(contains('field')));
+    expect(ledgerLabel('something new', 'hi'), 'something new');
+    expect(sourceLabel('run2', 'hi'), isNot('run2'));
+    expect(sourceLabel('run2', 'en'), 'run 2');
+  });
+
+  test('a Hindi session is saved in Hindi', () async {
+    final d = await Directory.systemTemp.createTemp();
+    final lab = LabController(FakeNative(), FakeLlm(ready: false), SilentVoice(), SessionStore(() async => d))
+      ..lang = 'hi';
+    await lab.ask('lolak');
+    await lab.report(lab.addRun(25, syntheticSwing(lengthM: .25, ampDeg: 7)));
+    await lab.report(lab.addRun(100, syntheticSwing(lengthM: 1, ampDeg: 5)));
+    final s = (await lab.store.list()).single;
+    expect(s.title, tr('recordTitlePendulum', 'hi'));
+    expect(s.lines.join('\n'), isNot(contains('string length')));
+    expect(s.lines.join('\n'), isNot(contains('uncertainty in')));
+    expect(s.lines.join('\n'), contains(ledgerLabel('period', 'hi')));
+    expect(s.kind, 'pendulum');
+  });
+
+  test('a magnet record has its own table heading and kind', () {
+    final s = Session(DateTime(2026), 'T', 'Q', ['r'], [], kind: 'magnet', rows: [
+      ['6 cm', '90 µT', ''],
+    ]);
+    final heads = recordSections(s).map((e) => e.first).toList();
+    expect(heads, contains(tr('pdfRunsMagnet', 'en')));
+    expect(heads, isNot(contains(tr('pdfRuns', 'en'))));
+    final back = Session.fromJson(jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>);
+    expect(back.kind, 'magnet');
+  });
+
+  test('a record knows what its plot axes are', () {
+    final p = Session(DateTime(2026), 'T', 'Q', [], [1, 2, 3]);
+    final m = Session(DateTime(2026), 'T', 'Q', [], [1, 2, 3], kind: 'magnet');
+    expect(recordAxes(p, 'en'), (tr('axisTime', 'en'), tr('axisPosition', 'en')));
+    expect(recordAxes(m, 'en'), (tr('axisDistance', 'en'), tr('axisField', 'en')));
+  });
 }

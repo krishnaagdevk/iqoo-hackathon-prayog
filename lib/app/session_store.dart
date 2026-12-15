@@ -17,6 +17,7 @@ class Session {
     this.conclusion = '',
     this.aiSummary = '',
     this.model = '',
+    this.kind = 'pendulum',
   });
   final DateTime when;
   final String title, question;
@@ -24,6 +25,7 @@ class Session {
   lines; // result lines: measured numbers and fixed sentences
   final List<double> plot;
   final String lang, aim, method, conclusion, aiSummary, model;
+  final String kind; // 'pendulum' or 'magnet'
   final List<List<String>>
   rows; // one per run: length, period, g or the reason it failed
 
@@ -40,6 +42,7 @@ class Session {
     'conclusion': conclusion,
     'aiSummary': aiSummary,
     'model': model,
+    'kind': kind,
   };
 
   factory Session.fromJson(Map<String, dynamic> j) => Session(
@@ -58,6 +61,7 @@ class Session {
     conclusion: j['conclusion'] as String? ?? '',
     aiSummary: j['aiSummary'] as String? ?? '',
     model: j['model'] as String? ?? '',
+    kind: j['kind'] as String? ?? 'pendulum',
   );
 }
 
@@ -103,7 +107,7 @@ List<List<String>> recordSections(Session s) {
     [tr('pdfQuestion', l), or(s.question)],
     [tr('pdfMethod', l), or(s.method)],
     [
-      tr('pdfRuns', l),
+      tr(s.kind == 'magnet' ? 'pdfRunsMagnet' : 'pdfRuns', l),
       s.rows.isEmpty ? '-' : s.rows.map((r) => r.join('   ')).join('\n'),
     ],
     [tr('pdfResult', l), s.lines.isEmpty ? '-' : s.lines.join('\n')],
@@ -115,3 +119,8 @@ List<List<String>> recordSections(Session s) {
 
 /// The plot is drawn after this section (the table of runs).
 int recordPlotAfter(Session s) => 4;
+
+/// The (x, y) labels for a record's plot.
+(String, String) recordAxes(Session s, String lang) => s.kind == 'magnet'
+    ? (tr('axisDistance', lang), tr('axisField', lang))
+    : (tr('axisTime', lang), tr('axisPosition', lang));
