@@ -68,10 +68,10 @@ class BobTracker(private val context: Context, private val owner: LifecycleOwner
 
     private fun lock(on: Boolean) {
         camera?.let {
-            Camera2CameraControl.from(it.cameraControl).captureRequestOptions = CaptureRequestOptions.Builder()
+            Camera2CameraControl.from(it.cameraControl).setCaptureRequestOptions(CaptureRequestOptions.Builder()
                 .setCaptureRequestOption(CaptureRequest.CONTROL_AE_LOCK, on)
                 .setCaptureRequestOption(CaptureRequest.CONTROL_AWB_LOCK, on)
-                .build()
+                .build())
         }
     }
 

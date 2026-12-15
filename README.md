@@ -1,17 +1,28 @@
-# iqoo
+# Prayog
 
-A new Flutter project.
+Offline physics lab partner for one Android phone: pendulum (g), magnet (inverse-cube), Hindi/English voice,
+eyes-free mode, number firewall and audit log.
 
-## Getting Started
+## Run
 
-This project is a starting point for a Flutter application.
+    flutter run --dart-define-from-file=.env     # test build, cloud model
+    flutter build apk --release                  # offline build, no INTERNET permission
+    bash tool/check_apk.sh build/app/outputs/flutter-apk/app-release.apk
 
-A few resources to get you started if this is your first Flutter project:
+`.env` (never committed): `OLLAMA_API_KEY`, `OLLAMA_BASE_URL`, `MODEL_ID`. The key is compiled into test APKs; do not
+share them. Without `.env` the app loads `gemma-4-E2B-it.litertlm` from
+`/sdcard/Android/data/com.prayog.lab/files/`, and uses fixed sentences if it is absent.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Tests
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+    flutter test
+    cd android && ./gradlew :app:testDebugUnitTest
+
+## Not yet proven or built
+
+- No accuracy, voice, magnet, eyes-free or heat result measured on a real phone.
+- On-device Gemma has never been run.
+- Not built: replay tests on real recordings, "replay a run" button, 40-question model eval, screen tests,
+  model push script.
+
+Prior art: phyphox and Vernier Video Physics. No code from either is used.
