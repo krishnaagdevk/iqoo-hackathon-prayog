@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prayog/agent/llm.dart';
-import 'package:prayog/app/governor.dart';
+import 'package:prayog/agent/templates.dart';
 import 'package:prayog/app/lab_controller.dart';
 import 'package:prayog/app/session_store.dart';
 import 'package:prayog/device/native.dart';
@@ -28,15 +28,6 @@ void main() {
     final list = await store.list();
     expect(list, hasLength(1));
     expect(list.first.question, 'क्या?');
-  });
-
-  test('heat levels', () {
-    Load at(int s, [double h = .5]) => loadFor(thermalStatus: s, headroom: h);
-    expect(at(0), Load.full);
-    expect(at(1, .9), Load.reduced);
-    expect(at(1, double.nan), Load.full);
-    expect(at(2), Load.reduced);
-    expect(at(3), Load.minimal);
   });
 
   test('magnet rules', () {
@@ -66,5 +57,51 @@ void main() {
     expect(lab.basicMode, isTrue);
     expect(lab.ledger.entries.where((e) => e.id == 'fit.n').single.value, closeTo(.5, .01));
     expect(await lab.store.list(), hasLength(1));
+  });
+
+  Future<LabController> lab(FakeLlm llm, {DateTime Function()? now}) async {
+    final d = await Directory.systemTemp.createTemp();
+    return LabController(Native(), llm, SilentVoice(), SessionStore(() async => d), now: now)..lang = 'en';
+  }
+
+  test('one failure pauses AI for 30 seconds, then a working call clears the warning', () async {
+    var clock = DateTime(2026, 12, 16, 10);
+    final llm = FakeLlm(fail: const LlmException(LlmProblem.offline), reply: {'experiment': 'pendulum'});
+    final c = await lab(llm, now: () => clock);
+    await c.ask('pendulum');
+    expect(c.aiProblem, LlmProblem.offline);
+    expect(c.basicMode, isTrue);
+    await c.ask('pendulum');
+    expect(llm.jsonCalls, 1);
+    llm.fail = null;
+    clock = clock.add(const Duration(seconds: 31));
+    await c.ask('pendulum');
+    expect(llm.jsonCalls, 2);
+    expect(c.aiProblem, isNull);
+  });
+
+  test('not set up makes no call', () async {
+    final llm = FakeLlm(ready: false);
+    final c = await lab(llm);
+    await c.ask('pendulum');
+    expect(llm.jsonCalls, 0);
+    expect(c.aiProblem, LlmProblem.notSetUp);
+    expect(c.state.name, 'setup');
+  });
+
+  test('each problem has a Hindi and English sentence', () {
+    for (final p in LlmProblem.values) {
+      for (final l in ['hi', 'en']) {
+        expect(tr('ai_${p.name}', l), isNotEmpty);
+      }
+    }
+  });
+
+  test('too hot from thermal status 3', () async {
+    final c = await lab(FakeLlm());
+    c.thermalStatus = 2;
+    expect(c.tooHot, isFalse);
+    c.thermalStatus = 3;
+    expect(c.tooHot, isTrue);
   });
 }

@@ -58,7 +58,6 @@ class MainActivity : FlutterFragmentActivity() {
                     result.success(null)
                 }
                 "calibrateColour" -> { tracker.calibrateColour(); result.success(null) }
-                "headroom" -> result.success(power.getThermalHeadroom(10).toDouble())
                 "rawField" -> result.success(field.isRaw)
                 "requestCamera" -> {
                     if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {

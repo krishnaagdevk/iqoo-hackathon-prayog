@@ -71,7 +71,7 @@ Future<ExperimentPlan> planQuestion(String q, Llm llm, {void Function(Object)? o
   }
 }
 
-Future<Tool> nextTool(Set<Tool> allowed, String context, Llm llm) async {
+Future<Tool> nextTool(Set<Tool> allowed, String context, Llm llm, {void Function(Object)? onError}) async {
   final fallback = [
     Tool.fit,
     Tool.saveRecord,
@@ -91,10 +91,11 @@ Future<Tool> nextTool(Set<Tool> allowed, String context, Llm llm) async {
           'required': ['tool'],
           'additionalProperties': false,
         })
-        .timeout(const Duration(seconds: 4));
+        .timeout(const Duration(seconds: 6));
     final t = Tool.values.byName(r['tool'] as String);
     return allowed.contains(t) ? t : fallback;
-  } catch (_) {
+  } catch (e) {
+    onError?.call(e);
     return fallback;
   }
 }

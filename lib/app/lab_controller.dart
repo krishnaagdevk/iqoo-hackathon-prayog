@@ -21,7 +21,8 @@ import 'session_store.dart';
 
 /// The one object the screens talk to.
 class LabController extends ChangeNotifier {
-  LabController(this.native, this.llm, this.voice, this.store);
+  LabController(this.native, this.llm, this.voice, this.store, {DateTime Function()? now}) : now = now ?? DateTime.now;
+  final DateTime Function() now;
   final Native native;
   final Llm llm;
   final Voice voice;
@@ -36,9 +37,37 @@ class LabController extends ChangeNotifier {
   final said = <String>[];
   List<Sample> samples = [];
   List<double> plot = [];
-  bool basicMode = false;
   bool busy = false;
-  int thermalStatus = 0;
+  int _thermal = 0;
+  int get thermalStatus => _thermal;
+  set thermalStatus(int s) {
+    _thermal = s;
+    notifyListeners();
+  }
+
+  bool get tooHot => _thermal >= 3;
+
+  LlmProblem? _problem;
+  DateTime _pausedUntil = DateTime(0);
+
+  /// Null: the last AI call worked, or none was needed yet.
+  LlmProblem? get aiProblem => llm.isReady ? _problem : LlmProblem.notSetUp;
+  bool get basicMode => aiProblem != null;
+
+  /// After a failure the AI is left alone for 30 s, so a dead network is not waited on at every step.
+  bool get aiAvailable => llm.isReady && !now().isBefore(_pausedUntil);
+
+  void aiFailed(Object error) {
+    _problem = problemOf(error);
+    _pausedUntil = now().add(const Duration(seconds: 30));
+    _log('check', 'AI failed: ${_problem!.name}');
+    notifyListeners();
+  }
+
+  void aiWorked() {
+    _problem = null;
+    notifyListeners();
+  }
   MagnetRun magnet = MagnetRun();
 
   int get okRuns => runs.where((r) => r.ok).length;
@@ -57,12 +86,6 @@ class LabController extends ChangeNotifier {
   }
 
   void _log(String kind, String detail, {String? runId}) => ledger.log(AuditEvent(kind, detail, runId: runId));
-
-  /// False means: use the fixed sentences.
-  bool ensureLlm() {
-    if (!llm.isReady) basicMode = true;
-    return llm.isReady;
-  }
 
   void start(Experiment e) {
     question = '';
@@ -85,7 +108,15 @@ class LabController extends ChangeNotifier {
   Future<Experiment> ask(String q) async {
     busy = true;
     notifyListeners();
-    final p = ensureLlm() ? await planQuestion(q, llm) : planByKeywords(q);
+    var p = planByKeywords(q);
+    if (aiAvailable) {
+      var failed = false;
+      p = await planQuestion(q, llm, onError: (e) {
+        failed = true;
+        aiFailed(e);
+      });
+      if (!failed) aiWorked();
+    }
     busy = false;
     question = q;
     if (p.experiment == Experiment.unsupported) {
@@ -162,11 +193,12 @@ class LabController extends ChangeNotifier {
     _log('template', describe(r), runId: r.id);
     await say(describe(r));
     if (!r.ok || okRuns < plan.valuesCm.length) return;
-    var tool = ensureLlm()
+    var tool = aiAvailable
         ? await nextTool(
             allowedTools(state, plan.experiment, okRuns: okRuns, plannedRuns: plan.valuesCm.length),
             'All planned runs are measured.',
             llm,
+            onError: aiFailed,
           )
         : Tool.fit;
     if (tool == Tool.checkSetup) tool = Tool.fit; // every planned run is done
@@ -189,14 +221,14 @@ class LabController extends ChangeNotifier {
   }
 
   Future<void> explainAndSave(String title) async {
-    if (ensureLlm()) {
+    if (aiAvailable) {
       try {
         await for (final s in explain(ledger, lang, llm)) {
           await say(s);
         }
+        aiWorked();
       } catch (e) {
-        basicMode = true;
-        _log('check', 'explanation failed: $e');
+        aiFailed(e);
       }
     }
     await store.save(

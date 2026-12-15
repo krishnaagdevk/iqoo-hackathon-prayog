@@ -87,7 +87,10 @@ class _HomeScreenState extends State<HomeScreen> {
             onSubmitted: _ask,
           ),
           if (lab.busy) const LinearProgressIndicator(),
-          if (lab.basicMode) Text(tr('basic', lab.lang)),
+          Text(
+            lab.aiProblem == null ? 'AI: ${lab.llm.name} (online)' : tr('ai_${lab.aiProblem!.name}', lab.lang),
+          ),
+          Text(tr('aiNotice', lab.lang), style: Theme.of(context).textTheme.bodySmall),
           if (lab.said.isNotEmpty) Text(lab.said.last),
           const SizedBox(height: 16),
           _button('Pendulum / लोलक', Icons.timelapse, () {

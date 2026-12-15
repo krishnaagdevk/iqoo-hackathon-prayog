@@ -86,7 +86,7 @@ class _RunScreenState extends State<RunScreen> {
 
   Future<void> _run() async {
     final cm = _lengthCm;
-    if (_measuring || cm == null || !_camera || _issues.isNotEmpty) return;
+    if (_measuring || cm == null || !_camera || lab.tooHot || _issues.isNotEmpty) return;
     setState(() {
       _measuring = true;
       _last = null;
@@ -187,6 +187,7 @@ class _RunScreenState extends State<RunScreen> {
             ),
           ),
           Text('Run ${min(lab.okRuns + 1, lab.plan.valuesCm.length)} of ${lab.plan.valuesCm.length}'),
+          if (lab.tooHot) Text(tr('tooHot', lab.lang)),
           for (final i in issues)
             Text(issueText(i, lab.lang), style: TextStyle(color: Theme.of(context).colorScheme.error)),
           OutlinedButton(
@@ -194,7 +195,7 @@ class _RunScreenState extends State<RunScreen> {
             child: const Text('Calibrate colour (ball in the middle)'),
           ),
           FilledButton(
-            onPressed: _measuring || issues.isNotEmpty || _lengthCm == null || !_camera ? null : _run,
+            onPressed: _measuring || lab.tooHot || issues.isNotEmpty || _lengthCm == null || !_camera ? null : _run,
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(64)),
             child: Text(
               _measuring
@@ -206,7 +207,7 @@ class _RunScreenState extends State<RunScreen> {
           ),
         ],
         plotBox(context, lab.plot),
-        if (lab.basicMode) Text(tr('basic', lab.lang)),
+        if (lab.basicMode) Text(tr('ai_${lab.aiProblem!.name}', lab.lang)),
         for (final s in lab.said.reversed)
           Card(
             child: Padding(padding: const EdgeInsets.all(12), child: Text(s)),

@@ -6,9 +6,37 @@ const _t = <String, List<String>>{
     'One sentence was removed because it had an unmeasured number.',
     'एक वाक्य हटाया गया क्योंकि उसमें बिना मापी संख्या थी।',
   ],
-  'basic': [
-    'Basic mode: the AI model is not available, so fixed explanations are used.',
-    'बेसिक मोड: AI मॉडल उपलब्ध नहीं है, इसलिए तय वाक्य इस्तेमाल होंगे।',
+  'ai_notSetUp': [
+    'The AI is not set up. Measuring still works, with fixed explanations.',
+    'AI सेट नहीं है। माप फिर भी होगा, तय वाक्यों के साथ।',
+  ],
+  'ai_offline': [
+    'No internet. Measuring still works, with fixed explanations.',
+    'इंटरनेट नहीं है। माप फिर भी होगा, तय वाक्यों के साथ।',
+  ],
+  'ai_badKey': [
+    'The AI key was refused. Check LLM_API_KEY in the .env file.',
+    'AI की कुंजी स्वीकार नहीं हुई। .env फ़ाइल में LLM_API_KEY जाँचें।',
+  ],
+  'ai_badModel': [
+    'The AI model was not found. Check MODEL_ID in the .env file.',
+    'AI मॉडल नहीं मिला। .env फ़ाइल में MODEL_ID जाँचें।',
+  ],
+  'ai_limit': [
+    'The AI limit is used up for now. Using fixed explanations.',
+    'AI की सीमा अभी पूरी हो गई है। तय वाक्य इस्तेमाल हो रहे हैं।',
+  ],
+  'ai_failed': [
+    'The AI did not answer. Using fixed explanations.',
+    'AI ने जवाब नहीं दिया। तय वाक्य इस्तेमाल हो रहे हैं।',
+  ],
+  'aiNotice': [
+    'Your question and the measured numbers are sent to Google Gemini. Camera and voice stay on the phone.',
+    'आपका सवाल और मापी संख्याएँ Google Gemini को भेजी जाती हैं। कैमरा और आवाज़ फ़ोन में ही रहते हैं।',
+  ],
+  'tooHot': [
+    'The phone is too hot. Let it cool before measuring.',
+    'फ़ोन बहुत गर्म है। मापने से पहले उसे ठंडा होने दें।',
   ],
   'unsupported': [
     'I can do two experiments: the pendulum and the magnet.',
