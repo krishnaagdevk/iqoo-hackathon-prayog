@@ -9,7 +9,7 @@ class FakeLlm implements Llm {
   });
   Map<String, dynamic> reply;
   List<String> tokens;
-  Object? fail; // thrown by json, and by text after its tokens
+  Object? fail;
   bool ready;
   int jsonCalls = 0, textCalls = 0;
   String lastSystem = '', lastUser = '';

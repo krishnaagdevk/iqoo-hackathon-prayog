@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:prayog/agent/cloud_llm.dart';
 import 'package:prayog/agent/llm.dart';
 
-/// A local server standing in for Gemini. [handle] writes the reply.
 Future<(HttpServer, CloudLlm)> serve(
   Future<void> Function(HttpRequest) handle, {
   String key = 'k',
@@ -148,7 +147,6 @@ void main() {
               })}\n\n',
           ].join()}data: [DONE]\n\n',
         );
-        // Cut inside a Devanagari character.
         final cut = bytes.indexWhere((b) => b >= 0x80) + 1;
         r.response.add(bytes.sublist(0, cut));
         await r.response.flush();

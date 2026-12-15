@@ -4,7 +4,6 @@ import 'checks.dart';
 import 'period.dart';
 import 'types.dart';
 
-/// Swing angle, using the bob's known diameter as the scale.
 double swingAngleRad({
   required double amplitudePx,
   required double bobAreaPx,
@@ -15,7 +14,6 @@ double swingAngleRad({
   return asin(min(1.0, amplitudePx / pxPerM / lengthM));
 }
 
-/// [lengthM] is pivot to bob centre. Corrects for swing angle and bob size.
 Measured gravity({
   required double lengthM,
   required double sigmaLengthM,
@@ -30,7 +28,6 @@ Measured gravity({
   return Measured(g, g * sqrt(rl * rl + rt * rt), 'm/s²');
 }
 
-/// Weighted mean of several g values.
 Measured combine(List<Measured> all) {
   var w = 0.0, sum = 0.0;
   for (final m in all) {
@@ -41,13 +38,11 @@ Measured combine(List<Measured> all) {
   return Measured(sum / w, 1 / sqrt(w), all.first.unit);
 }
 
-/// How much of the uncertainty in g comes from the ruler, 0..1. The rest is timing.
 double lengthShare(double lengthM, PeriodFit fit) {
   final l = sigmaLength / lengthM, t = 2 * fit.sigma / fit.period;
   return l * l / (l * l + t * t);
 }
 
-/// Assumed ruler error, metres.
 const sigmaLength = 0.002;
 
 RunResult analysePendulum(
@@ -102,7 +97,6 @@ RunResult analysePendulum(
   );
   if (g.value < 8.8 || g.value > 10.8) issues.add(SetupIssue.lengthLooksWrong);
 
-  // A run with any problem reports no g, so there is no number to quote.
   return RunResult(
     id,
     lengthM,

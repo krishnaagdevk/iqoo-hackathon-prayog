@@ -10,7 +10,7 @@ class PlotPainter extends CustomPainter {
     this.fitColour = const Color(0xFF1E242B),
   });
   final List<double> values;
-  final List<double> fit; // a fitted line over the same points, drawn on top
+  final List<double> fit;
   final Color colour, fitColour;
 
   Path _path(List<double> v, double lo, double span, Size size) {
@@ -45,7 +45,6 @@ class PlotPainter extends CustomPainter {
   bool shouldRepaint(PlotPainter old) => true;
 }
 
-/// A plot with a unit on each axis. [fit] is drawn as a second line when given.
 Widget plotBox(
   BuildContext context,
   List<double> values, {

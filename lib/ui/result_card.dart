@@ -4,7 +4,6 @@ import '../agent/lab_machine.dart';
 import '../agent/templates.dart';
 import '../app/lab_controller.dart';
 
-/// The headline result, large, once the experiment is done. Empty until then.
 Widget resultCard(BuildContext context, LabController lab) {
   if (!lab.finished) return const SizedBox.shrink();
   String? big, small;

@@ -12,7 +12,6 @@ import 'ui/theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final native = Native();
-  // All three come from .env: flutter run --dart-define-from-file=.env
   final lab = LabController(
     native,
     CloudLlm(
@@ -26,6 +25,11 @@ Future<void> main() async {
   await lab.loadSettings();
   native.thermal().listen((s) => lab.thermalStatus = s, onError: (_) {});
   runApp(
-    MaterialApp(title: 'Prayog', theme: prayogTheme(), home: HomeScreen(lab)),
+    MaterialApp(
+      title: 'Prayog',
+      theme: prayogTheme(),
+      home: HomeScreen(lab),
+      debugShowCheckedModeBanner: false,
+    ),
   );
 }

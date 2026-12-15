@@ -100,10 +100,7 @@ void main() {
       expect(voice.spoken, contains(tr('moveLeft', 'en')));
       clock = clock.add(const Duration(seconds: 30));
       for (var i = 0; i < 20; i++) {
-        native.frame(
-          10 + i / 30,
-          .4,
-        ); // later than the 2.5 s the tracker remembers
+        native.frame(10 + i / 30, .4);
       }
       await tick(tester);
       expect(voice.spoken, contains(tr('moveRight', 'en')));

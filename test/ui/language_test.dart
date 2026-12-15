@@ -141,6 +141,9 @@ void main() {
   testWidgets('home works when the microphone hears nothing', (tester) async {
     await tester.pumpWidget(app((l) => HomeScreen(l), 'en'));
     await tester.pump();
+    await tester.tap(find.byIcon(Icons.chat_bubble_outline));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byIcon(Icons.mic));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 40)),
@@ -148,6 +151,8 @@ void main() {
     await tester.pump();
     expect(voice.spoken, contains(tr('notHeard', 'en')));
     expect(find.text(tr('cardPendulum', 'en')), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(tr('cardPendulum', 'en')));
     await tester.pumpAndSettle();
     expect(find.byType(RunScreen), findsOneWidget);

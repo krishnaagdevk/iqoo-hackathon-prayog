@@ -29,10 +29,10 @@ class RunScreen extends StatefulWidget {
   });
   final LabController lab;
   final bool eyesFree;
-  final Widget? preview; // tests pass a placeholder
-  final List<Recording>? replay; // recorded runs to play instead of the camera
-  final double replaySpeed; // 1 = real time
-  final Future<Directory> Function()? recordingsDir; // tests pass a temp folder
+  final Widget? preview;
+  final List<Recording>? replay;
+  final double replaySpeed;
+  final Future<Directory> Function()? recordingsDir;
   @override
   State<RunScreen> createState() => _RunScreenState();
 }
@@ -57,14 +57,15 @@ class _RunScreenState extends State<RunScreen> {
     _open();
   }
 
-  /// Long-press on the audit icon: keep the last run as a recording (works in release builds too).
   Future<void> _saveRecording() async {
     final run = _last;
     if (_measuring || run == null || lab.samples.isEmpty) {
       await lab.say(tr('recordingNone', lab.lang), record: false);
       return;
     }
-    final dir = await (widget.recordingsDir ?? () async => (await getExternalStorageDirectory())!)();
+    final dir =
+        await (widget.recordingsDir ??
+            () async => (await getExternalStorageDirectory())!)();
     final name = await lab.saveReplay(dir, run.lengthM * 100);
     await lab.say('${tr('recordingSaved', lab.lang)} $name', record: false);
   }
@@ -72,7 +73,10 @@ class _RunScreenState extends State<RunScreen> {
   Future<void> _calibrate() async {
     final ok = await lab.native.calibrateColour();
     if (!mounted) return;
-    await lab.say(tr(ok ? 'calibrated' : 'calibrateFail', lab.lang), record: false);
+    await lab.say(
+      tr(ok ? 'calibrated' : 'calibrateFail', lab.lang),
+      record: false,
+    );
   }
 
   bool get _live => _camera || widget.replay != null;
@@ -87,7 +91,7 @@ class _RunScreenState extends State<RunScreen> {
   }
 
   Future<void> _open() async {
-    if (widget.replay != null) return; // a replay needs no camera
+    if (widget.replay != null) return;
     final ok = await lab.native.requestCamera();
     if (!mounted) return;
     if (!ok) return unawaited(lab.say(tr('noCamera', lab.lang), record: false));
@@ -134,7 +138,6 @@ class _RunScreenState extends State<RunScreen> {
     return v != null && v >= 1 && v <= 8 ? v : null;
   }
 
-  /// The one thing to fix first, said as an instruction. Null when ready.
   String? get _problem {
     if (!_camera) return tr('noCamera', lab.lang);
     if (lab.tooHot) return tr('tooHot', lab.lang);
@@ -146,7 +149,6 @@ class _RunScreenState extends State<RunScreen> {
     return issueText(issues.first, lab.lang);
   }
 
-  /// Eyes-free: say what to fix, not over other speech, a new sentence at most every 4 s, the same one every 12 s.
   void _coach() {
     if (!widget.eyesFree || _measuring || lab.finished || lab.speaking) return;
     final text = _problem ?? tr('start', lab.lang);
@@ -180,7 +182,6 @@ class _RunScreenState extends State<RunScreen> {
       _measuring = true;
       _last = null;
     });
-    // Speech finishes before the tone starts.
     if (widget.eyesFree) {
       await lab.say(tr('measuring', lab.lang), record: false);
       await lab.native.dim(true);
@@ -202,7 +203,7 @@ class _RunScreenState extends State<RunScreen> {
     setState(() {
       _last = r;
       _measuring = false;
-      _camera = false; // camera off while the result is spoken
+      _camera = false;
     });
     await WidgetsBinding.instance.endOfFrame;
     await lab.report(r);
@@ -247,7 +248,6 @@ class _RunScreenState extends State<RunScreen> {
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               onPressed: _measuring ? null : _calibrate,
             ),
-          // A tap opens the audit log; a long press keeps the last run as a recording.
           Tooltip(
             message: tr('auditTip', lab.lang),
             triggerMode: TooltipTriggerMode.manual,

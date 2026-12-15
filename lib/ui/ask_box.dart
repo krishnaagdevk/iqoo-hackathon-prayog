@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../agent/templates.dart';
 import '../app/lab_controller.dart';
 
-/// A question about the finished result, by typing or voice.
 class AskBox extends StatefulWidget {
   const AskBox(this.lab, {super.key});
   final LabController lab;
@@ -51,7 +50,6 @@ class _AskBoxState extends State<AskBox> {
   );
 }
 
-/// What was said, newest first. AI lines and fixed lines are labelled with text and an icon.
 List<Widget> sayCards(LabController lab) => [
   for (var i = lab.said.length - 1; i >= 0; i--)
     Card(

@@ -5,7 +5,6 @@ class LawFit {
   final double exponent, sigma, k;
 }
 
-/// y = k·x^n by least squares in log-log space.
 LawFit fitPowerLaw(List<({double x, double y})> pts) {
   if (pts.length < 2 || pts.any((p) => p.x <= 0 || p.y <= 0)) {
     throw ArgumentError('need at least two positive points');
@@ -30,7 +29,6 @@ LawFit fitPowerLaw(List<({double x, double y})> pts) {
   return LawFit(slope, n > 2 ? sqrt(rss / (n - 2) / sxx) : 0, exp(c));
 }
 
-/// |B - B0| in µT, subtracting component by component.
 double magnetField(List<double> withMagnet, List<double> baseline) {
   var sum = 0.0;
   for (var i = 0; i < 3; i++) {

@@ -50,7 +50,6 @@ void main() {
   bool startEnabled(WidgetTester t) =>
       t.widget<FilledButton>(find.byType(FilledButton)).onPressed != null;
 
-  // Awaits on futures made outside the test zone only finish in real time.
   Future<void> tick(WidgetTester tester) async {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 40)),
@@ -139,7 +138,7 @@ void main() {
     await tick(tester);
     for (var i = 0; i < 300; i++) {
       final t = 1 + i / 60;
-      native.frame(t, .1 * sin(2 * pi * t)); // one swing a second
+      native.frame(t, .1 * sin(2 * pi * t));
     }
     await tester.pump();
     expect(find.textContaining(RegExp(r'[1-9] / 10')), findsOneWidget);

@@ -83,6 +83,20 @@ void main() {
     )..lang = 'en';
   }
 
+  test('a question outside the two experiments gets an AI answer, not the menu', () async {
+    final c = await lab(
+      FakeLlm(
+        reply: {'experiment': 'unsupported'},
+        tokens: ['Physics studies forces. ', 'Chemistry studies matter.'],
+      ),
+    );
+    final e = await c.ask('difference between physics and chemistry');
+    expect(e, Experiment.unsupported);
+    expect(c.chat.first.mine, isTrue);
+    expect(c.chat.skip(1).map((m) => m.text).join(' '), contains('Chemistry'));
+    expect(c.chat.map((m) => m.text), isNot(contains(tr('unsupported', 'en'))));
+  });
+
   test('one failure pauses AI for 30 seconds, then a working call clears the warning', () async {
     var clock = DateTime(2026, 12, 16, 10);
     final llm = FakeLlm(
@@ -220,9 +234,7 @@ void main() {
       ),
       isTrue,
     );
-    await c.report(
-      c.addRun(100, syntheticSwing(lengthM: 1, ampDeg: 5)),
-    ); // live, same session
+    await c.report(c.addRun(100, syntheticSwing(lengthM: 1, ampDeg: 5)));
     expect(c.isReplay, isTrue);
     expect((await c.store.list()).single.title, endsWith('(REPLAY)'));
   });

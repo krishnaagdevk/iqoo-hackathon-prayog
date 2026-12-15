@@ -20,7 +20,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   Future<void> tick(WidgetTester tester) async {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 40)),
+    );
     await tester.pump();
   }
 
@@ -34,7 +36,12 @@ void main() {
 
   test('language and ball size are remembered between launches', () async {
     final d = await Directory.systemTemp.createTemp();
-    LabController make() => LabController(FakeNative(), FakeLlm(ready: false), FakeVoice(), SessionStore(() async => d));
+    LabController make() => LabController(
+      FakeNative(),
+      FakeLlm(ready: false),
+      FakeVoice(),
+      SessionStore(() async => d),
+    );
     final a = make()..lang = 'hi';
     await a.setBallCm(5.5);
     await a.setLang('en');
@@ -48,47 +55,84 @@ void main() {
   test('a damaged settings file is ignored', () async {
     final d = await Directory.systemTemp.createTemp();
     await File('${d.path}/prefs.txt').writeAsString('{{{');
-    final c = LabController(FakeNative(), FakeLlm(ready: false), FakeVoice(), SessionStore(() async => d));
+    final c = LabController(
+      FakeNative(),
+      FakeLlm(ready: false),
+      FakeVoice(),
+      SessionStore(() async => d),
+    );
     await c.loadSettings();
     expect(c.ballCm, 4.0);
   });
 
-  Future<(LabController, FakeNative)> open(WidgetTester tester, Widget Function(LabController) screen, {String lang = 'en', Experiment e = Experiment.pendulum}) async {
+  Future<(LabController, FakeNative)> open(
+    WidgetTester tester,
+    Widget Function(LabController) screen, {
+    String lang = 'en',
+    Experiment e = Experiment.pendulum,
+  }) async {
     tester.view.physicalSize = const Size(800, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final n = FakeNative();
-    final lab = LabController(n, FakeLlm(ready: false), FakeVoice(), SessionStore(() async => Directory.systemTemp))
-      ..lang = lang
-      ..start(e);
-    await tester.pumpWidget(MaterialApp(theme: prayogTheme(), home: screen(lab)));
+    final lab =
+        LabController(
+            n,
+            FakeLlm(ready: false),
+            FakeVoice(),
+            SessionStore(() async => Directory.systemTemp),
+          )
+          ..lang = lang
+          ..start(e);
+    await tester.pumpWidget(
+      MaterialApp(theme: prayogTheme(), home: screen(lab)),
+    );
     await tester.pump();
     return (lab, n);
   }
 
-  testWidgets('the experiment cards are off while the AI is planning', (tester) async {
+  testWidgets('the experiment cards are off while the AI is planning', (
+    tester,
+  ) async {
     final (lab, _) = await open(tester, (l) => HomeScreen(l));
-    FilledButton card() => tester.widget<FilledButton>(find.widgetWithText(FilledButton, tr('cardPendulum', 'en')));
+    FilledButton card() => tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, tr('cardPendulum', 'en')),
+    );
     expect(card().onPressed, isNotNull);
     lab.busy = true;
-    lab.thermalStatus = 0; // any notification
+    lab.thermalStatus = 0;
     await tester.pump();
     expect(card().onPressed, isNull);
   });
 
-  testWidgets('the ball size field starts from the remembered size', (tester) async {
+  testWidgets('the ball size field starts from the remembered size', (
+    tester,
+  ) async {
     final n = FakeNative();
-    final lab = LabController(n, FakeLlm(ready: false), FakeVoice(), SessionStore(() async => Directory.systemTemp))
-      ..lang = 'en'
-      ..ballCm = 5.5
-      ..start(Experiment.pendulum);
-    await tester.pumpWidget(MaterialApp(home: RunScreen(lab, preview: const SizedBox())));
+    final lab =
+        LabController(
+            n,
+            FakeLlm(ready: false),
+            FakeVoice(),
+            SessionStore(() async => Directory.systemTemp),
+          )
+          ..lang = 'en'
+          ..ballCm = 5.5
+          ..start(Experiment.pendulum);
+    await tester.pumpWidget(
+      MaterialApp(home: RunScreen(lab, preview: const SizedBox())),
+    );
     await tester.pump();
     expect(find.widgetWithText(TextField, '5.5'), findsOneWidget);
   });
 
-  testWidgets('colour calibration says whether it found a ball', (tester) async {
-    final (lab, n) = await open(tester, (l) => RunScreen(l, preview: const SizedBox()));
+  testWidgets('colour calibration says whether it found a ball', (
+    tester,
+  ) async {
+    final (lab, n) = await open(
+      tester,
+      (l) => RunScreen(l, preview: const SizedBox()),
+    );
     await tester.tap(find.text(tr('calibrateLong', 'en')));
     await tick(tester);
     expect(lab.caption, tr('calibrated', 'en'));
@@ -98,13 +142,26 @@ void main() {
     expect(lab.caption, tr('calibrateFail', 'en'));
   });
 
-  testWidgets('magnet steps 1 and 2 are both shown as current until the baseline is taken', (tester) async {
-    final (lab, n) = await open(tester, (l) => MagnetScreen(l), e: Experiment.magnet);
-    List<bool> selected() => [for (final t in tester.widgetList<ListTile>(find.byType(ListTile)).take(4)) t.selected];
-    expect(selected(), [true, true, false, false]);
-    lab.magnet.setBaseline([for (var i = 0; i < 5; i++) [30.0, 0.0, 0.0]]);
-    n.fields.add([0, 30, 0, 0, 0, 0, 0]); // any event rebuilds
-    await tester.pump();
-    expect(selected(), [false, false, true, false]);
-  });
+  testWidgets(
+    'magnet steps 1 and 2 are both shown as current until the baseline is taken',
+    (tester) async {
+      final (lab, n) = await open(
+        tester,
+        (l) => MagnetScreen(l),
+        e: Experiment.magnet,
+      );
+      List<bool> selected() => [
+        for (final t
+            in tester.widgetList<ListTile>(find.byType(ListTile)).take(4))
+          t.selected,
+      ];
+      expect(selected(), [true, true, false, false]);
+      lab.magnet.setBaseline([
+        for (var i = 0; i < 5; i++) [30.0, 0.0, 0.0],
+      ]);
+      n.fields.add([0, 30, 0, 0, 0, 0, 0]);
+      await tester.pump();
+      expect(selected(), [false, false, true, false]);
+    },
+  );
 }

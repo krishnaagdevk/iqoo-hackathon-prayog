@@ -14,7 +14,6 @@ private const val WIDTH = 515
 private const val BOTTOM = 800f
 private const val PLOT_HEIGHT = 100f
 
-/** A4 pages. StaticLayout shapes Devanagari correctly. A new page starts when the next block would not fit. */
 fun writeRecordPdf(
     context: Context, title: String, sections: List<List<String>>, plot: List<Double>, plotAfter: Int,
     xLabel: String, yLabel: String,
@@ -62,7 +61,7 @@ fun writeRecordPdf(
     write(title, TextPaint(head).apply { textSize = 18f })
     sections.forEachIndexed { index, (heading, text) ->
         write(heading, head)
-        for (line in text.split("\n")) write(line, body) // line by line, so a long table can run onto the next page
+        for (line in text.split("\n")) write(line, body)
         if (index == plotAfter) drawPlot()
     }
     doc.finishPage(page)

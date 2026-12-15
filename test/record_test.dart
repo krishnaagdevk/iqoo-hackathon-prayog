@@ -106,7 +106,7 @@ void main() {
         tr('pdfAi', 'en'),
         tr('pdfModel', 'en'),
       ]);
-      expect(recordPlotAfter(s), 4); // the plot goes after the table of runs
+      expect(recordPlotAfter(s), 4);
       final hi = recordSections(
         Session(s.when, 'T', 'Q', ['r'], [], lang: 'hi'),
       ).map((x) => x.first).toList();
@@ -161,8 +161,12 @@ void recordTranslationTests() {
 
   test('a Hindi session is saved in Hindi', () async {
     final d = await Directory.systemTemp.createTemp();
-    final lab = LabController(FakeNative(), FakeLlm(ready: false), SilentVoice(), SessionStore(() async => d))
-      ..lang = 'hi';
+    final lab = LabController(
+      FakeNative(),
+      FakeLlm(ready: false),
+      SilentVoice(),
+      SessionStore(() async => d),
+    )..lang = 'hi';
     await lab.ask('lolak');
     await lab.report(lab.addRun(25, syntheticSwing(lengthM: .25, ampDeg: 7)));
     await lab.report(lab.addRun(100, syntheticSwing(lengthM: 1, ampDeg: 5)));
@@ -175,20 +179,36 @@ void recordTranslationTests() {
   });
 
   test('a magnet record has its own table heading and kind', () {
-    final s = Session(DateTime(2026), 'T', 'Q', ['r'], [], kind: 'magnet', rows: [
-      ['6 cm', '90 µT', ''],
-    ]);
+    final s = Session(
+      DateTime(2026),
+      'T',
+      'Q',
+      ['r'],
+      [],
+      kind: 'magnet',
+      rows: [
+        ['6 cm', '90 µT', ''],
+      ],
+    );
     final heads = recordSections(s).map((e) => e.first).toList();
     expect(heads, contains(tr('pdfRunsMagnet', 'en')));
     expect(heads, isNot(contains(tr('pdfRuns', 'en'))));
-    final back = Session.fromJson(jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>);
+    final back = Session.fromJson(
+      jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>,
+    );
     expect(back.kind, 'magnet');
   });
 
   test('a record knows what its plot axes are', () {
     final p = Session(DateTime(2026), 'T', 'Q', [], [1, 2, 3]);
     final m = Session(DateTime(2026), 'T', 'Q', [], [1, 2, 3], kind: 'magnet');
-    expect(recordAxes(p, 'en'), (tr('axisTime', 'en'), tr('axisPosition', 'en')));
-    expect(recordAxes(m, 'en'), (tr('axisDistance', 'en'), tr('axisField', 'en')));
+    expect(recordAxes(p, 'en'), (
+      tr('axisTime', 'en'),
+      tr('axisPosition', 'en'),
+    ));
+    expect(recordAxes(m, 'en'), (
+      tr('axisDistance', 'en'),
+      tr('axisField', 'en'),
+    ));
   });
 }

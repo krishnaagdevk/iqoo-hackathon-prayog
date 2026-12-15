@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
-/// Why listening gave nothing. Each has its own sentence for the user.
 enum VoiceProblem {
   noPermission,
   noLanguagePack,
@@ -14,23 +13,26 @@ enum VoiceProblem {
   failed,
 }
 
-/// On-device speech only. Every failure is reported with a reason: taps and typing always work.
 class Voice {
   final _stt = SpeechToText();
   final _tts = FlutterTts();
   Completer<String?>? _heard;
   String _words = '';
   bool _ready = false;
+  bool _online = false;
 
-  /// Why the last [listen] returned null. Null if it did not fail.
   VoiceProblem? lastProblem;
 
-  /// The raw error text from Android, for the audit log.
   String lastError = '';
 
   static String locale(String lang) => lang == 'hi' ? 'hi-IN' : 'en-IN';
 
-  static VoiceProblem problemFor(String error) {
+  static VoiceProblem problemFor(String error, {bool online = false}) {
+    // On-device recognizer with no model for the language drops the
+    // connection at once instead of saying "language unavailable".
+    if (!online && error.contains('server_disconnected')) {
+      return VoiceProblem.noLanguagePack;
+    }
     if (error.contains('permission')) return VoiceProblem.noPermission;
     if (error.contains('language')) return VoiceProblem.noLanguagePack;
     if (error.contains('no_match') || error.contains('speech_timeout')) {
@@ -48,14 +50,12 @@ class Voice {
       return _ready = await _stt.initialize(
         onStatus: (s) {
           debugPrint('voice status: $s');
-          // 'notListening' also fires at the very start, before any error
-          // arrives, so only 'done' ends a session.
           if (s == 'done') _finish();
         },
         onError: (e) {
           debugPrint('voice error: ${e.errorMsg}');
           lastError = e.errorMsg;
-          lastProblem = problemFor(e.errorMsg);
+          lastProblem = problemFor(e.errorMsg, online: _online);
           _finish();
         },
       );
@@ -71,8 +71,6 @@ class Voice {
     }
   }
 
-  /// Listens until the person stops talking or [finish] is called. [onPartial] gets the words so far.
-  /// [online] lets Google's servers hear the audio; the default keeps it on the phone.
   Future<String?> listen({
     required String lang,
     void Function(String)? onPartial,
@@ -87,6 +85,7 @@ class Voice {
           : VoiceProblem.noPermission;
       return null;
     }
+    _online = online;
     _words = '';
     _heard = Completer<String?>();
     try {
@@ -110,21 +109,28 @@ class Voice {
     }
     final text = await _heard!.future.timeout(
       const Duration(seconds: 12),
-      onTimeout: () => null,
+      onTimeout: () async {
+        await finish();
+        return _words.isEmpty ? null : _words;
+      },
     );
     if (text == null) {
-      // Android reports 'done' a few ms before the real error, so give a late error time to arrive.
-      if (lastProblem == null) await Future<void>.delayed(const Duration(milliseconds: 400));
+      if (lastProblem == null) {
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+      }
       lastProblem ??= VoiceProblem.noSpeech;
     }
     return text;
   }
 
-  /// Ends listening and delivers what was heard so far.
   Future<void> finish() async {
     try {
       await _stt.stop();
     } catch (_) {}
+    if (_heard?.isCompleted == false) {
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      _finish();
+    }
   }
 
   Future<void> speak(String text, {required String lang}) async {

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../agent/lab_machine.dart';
@@ -7,7 +6,7 @@ import '../agent/templates.dart';
 import '../app/lab_controller.dart';
 import '../app/recording.dart';
 import '../app/session_store.dart';
-import '../device/voice.dart';
+import 'chat_sheet.dart';
 import 'magnet_screen.dart';
 import 'run_screen.dart';
 
@@ -19,7 +18,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _question = TextEditingController();
   List<Recording> _recordings = [];
   LabController get lab => widget.lab;
 
@@ -43,21 +41,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<void> _ask(String q) async {
-    if (q.trim().isEmpty) return;
-    final e = await lab.ask(q);
-    if (mounted) _open(e);
-  }
-
-  Future<void> _listen() async {
-    if (lab.listening) return lab.stopListening();
-    HapticFeedback.mediumImpact(); // a buzz when the microphone opens
-    final q = await lab.hear();
-    if (!mounted || q == null) return;
-    _question.text = q;
-    await _ask(q);
-  }
-
   Widget _card(String label, IconData icon, VoidCallback onPressed) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: FilledButton.tonalIcon(
@@ -73,6 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
     listenable: lab,
     builder: (context, _) => Scaffold(
       appBar: AppBar(title: const Text('Prayog')),
+      floatingActionButton: ChatButton(lab, onOpen: _open),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -92,92 +76,6 @@ class _HomeScreenState extends State<HomeScreen> {
             tr('purpose', lab.lang),
             style: Theme.of(context).textTheme.titleMedium,
           ),
-          const SizedBox(height: 12),
-          Center(
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                if (lab.listening)
-                  const SizedBox(
-                    width: 120,
-                    height: 120,
-                    child: CircularProgressIndicator(strokeWidth: 6),
-                  ),
-                IconButton.filled(
-                  iconSize: 64,
-                  constraints: const BoxConstraints(
-                    minWidth: 96,
-                    minHeight: 96,
-                  ),
-                  style: lab.listening
-                      ? IconButton.styleFrom(
-                          backgroundColor: Theme.of(context).colorScheme.error,
-                          foregroundColor: Theme.of(context)
-                              .colorScheme
-                              .onError,
-                        )
-                      : null,
-                  tooltip: tr(
-                    lab.listening ? 'tapToStop' : 'askVoice',
-                    lab.lang,
-                  ),
-                  onPressed: lab.busy ? null : _listen,
-                  icon: Icon(lab.listening ? Icons.stop : Icons.mic),
-                ),
-              ],
-            ),
-          ),
-          if (lab.listening) ...[
-            Text(
-              tr('listening', lab.lang),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            if (lab.heard.isNotEmpty)
-              Text(
-                lab.heard,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-          ],
-          if (lab.voiceProblem == VoiceProblem.noLanguagePack &&
-              !lab.listening)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (lab.downloadingVoice) ...[
-                      const LinearProgressIndicator(),
-                      Text(tr('voiceDownloading', lab.lang)),
-                    ] else ...[
-                      FilledButton(
-                        onPressed: lab.downloadVoicePack,
-                        child: Text(tr('voiceDownload', lab.lang)),
-                      ),
-                      OutlinedButton(
-                        onPressed: () {
-                          lab.useOnlineVoice();
-                          _listen();
-                        },
-                        child: Text(tr('voiceOnlineBtn', lab.lang)),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _question,
-            decoration: InputDecoration(
-              labelText: tr('questionHint', lab.lang),
-            ),
-            onSubmitted: _ask,
-          ),
-          if (lab.busy) const LinearProgressIndicator(),
-          if (lab.caption.isNotEmpty) Text(lab.caption),
           const SizedBox(height: 12),
           _card(tr('cardPendulum', lab.lang), Icons.timelapse, () {
             lab.start(Experiment.pendulum);

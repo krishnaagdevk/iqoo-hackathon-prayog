@@ -7,7 +7,6 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import io.flutter.plugin.common.EventChannel
 
-/** Magnetometer (raw if the phone has it) plus accelerometer: [t, bx, by, bz, ax, ay, az]. */
 class FieldSensor(context: Context) : SensorEventListener, EventChannel.StreamHandler {
     private val manager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     private val raw = manager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED)

@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 
 import '../physics/types.dart';
 
-/// A real tracked run: the same JSON the debug "Save replay" button writes.
 class Recording {
   const Recording(this.lengthM, this.bobDiameterM, this.samples);
   final double lengthM, bobDiameterM;
@@ -34,7 +33,6 @@ class Recording {
   };
 }
 
-/// The recordings bundled in assets/replay, in name order. Empty if there are none.
 Future<List<Recording>> loadRecordings([AssetBundle? bundle]) async {
   final b = bundle ?? rootBundle;
   try {

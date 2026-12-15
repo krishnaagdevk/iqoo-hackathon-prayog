@@ -11,10 +11,8 @@ import kotlin.math.PI
 import kotlin.math.pow
 import kotlin.math.sin
 
-/** 440 Hz at the centre, an octave up at the right, an octave down at the left. */
 fun toneHz(xNorm: Float): Float = 440f * 2f.pow(xNorm.coerceIn(-1f, 1f))
 
-/** Fires once each time the bob passes the centre. */
 class CrossingDetector {
     private var side = 0
     fun update(xNorm: Float): Boolean {
@@ -25,7 +23,6 @@ class CrossingDetector {
     }
 }
 
-/** Tone and vibration driven straight from the camera thread. */
 class Feedback(context: Context) {
     private val vibrator = (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
     private val crossing = CrossingDetector()
@@ -47,14 +44,14 @@ class Feedback(context: Context) {
                 .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
                 .setBufferSizeInBytes(AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT))
                 .build()
-            val buffer = ShortArray(240) // 5 ms
+            val buffer = ShortArray(240)
             var phase = 0.0
             var freq = 440.0
             var level = 0.0
             track.play()
             while (running) {
                 for (i in buffer.indices) {
-                    freq += (hz - freq) * 0.002 // ~10 ms smoothing, no clicks
+                    freq += (hz - freq) * 0.002
                     level += (gain - level) * 0.002
                     phase += 2 * PI * freq / rate
                     buffer[i] = (sin(phase) * level * 12000).toInt().toShort()

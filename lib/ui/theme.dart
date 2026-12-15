@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Light, eye-friendly white background with calm cobalt accent. Built-in widgets only.
 ThemeData prayogTheme() {
   const bg = Colors.white;
   const onSurface = Color(0xFF1E242B);

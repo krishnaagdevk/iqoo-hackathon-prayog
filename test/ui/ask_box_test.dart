@@ -54,7 +54,7 @@ void main() {
       expect(lab.said.last, tr('removed', 'en'));
       expect(lab.said.join(), isNot(contains('9.6')));
       expect(lab.ledger.events.where((e) => e.kind == 'blocked'), hasLength(1));
-      expect(lab.saidAi, [true, false]); // the replacement is a fixed sentence
+      expect(lab.saidAi, [true, false]);
     },
   );
 
@@ -115,7 +115,7 @@ void main() {
     await tester.pump();
     expect(find.byType(AskBox), findsNothing);
     lab.state = LabState.saved;
-    lab.thermalStatus = 0; // any notification
+    lab.thermalStatus = 0;
     await tester.pump();
     expect(find.byType(AskBox), findsOneWidget);
   });
@@ -142,4 +142,22 @@ void main() {
     expect(find.text('It is slower.'), findsOneWidget);
     expect(find.text(tr('labelAi', 'en')), findsOneWidget);
   });
+
+  test(
+    'AI error during askAbout reports the problem instead of staying silent',
+    () async {
+      final lab = make(FakeLlm(fail: const LlmException(LlmProblem.failed)));
+      await lab.askAbout('why?');
+      expect(lab.said.single, tr('ai_failed', 'en'));
+    },
+  );
+
+  test(
+    'empty AI reply during askAbout reports failure instead of staying silent',
+    () async {
+      final lab = make(FakeLlm(tokens: const []));
+      await lab.askAbout('why?');
+      expect(lab.said.single, tr('ai_failed', 'en'));
+    },
+  );
 }

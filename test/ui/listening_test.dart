@@ -46,6 +46,9 @@ void main() {
       await open(tester);
       voice.listenGate = Completer<void>();
       voice.partials = ['चुंबक', 'चुंबक दूर ले जाने पर'];
+      await tester.tap(find.byIcon(Icons.chat_bubble_outline));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.tap(find.byIcon(Icons.mic));
       await tick(tester);
       expect(lab.listening, isTrue);
@@ -61,6 +64,9 @@ void main() {
     await open(tester);
     voice.listenGate = Completer<void>();
     voice.heard = 'लोलक';
+    await tester.tap(find.byIcon(Icons.chat_bubble_outline));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byIcon(Icons.mic));
     await tick(tester);
     await tester.tap(find.byIcon(Icons.stop));
@@ -75,6 +81,9 @@ void main() {
   ) async {
     await open(tester);
     voice.heard = 'क्या लंबी डोरी से झूला धीमा होता है?';
+    await tester.tap(find.byIcon(Icons.chat_bubble_outline));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byIcon(Icons.mic));
     await tick(tester);
     await tick(tester);
@@ -90,6 +99,9 @@ void main() {
           await open(tester, lang: lang);
           voice.heard = null;
           voice.problem = p;
+          await tester.tap(find.byIcon(Icons.chat_bubble_outline));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
           await tester.tap(find.byIcon(Icons.mic));
           await tick(tester);
           final expected = tr(
@@ -108,6 +120,9 @@ void main() {
 
   testWidgets('nothing heard and no reason means no speech', (tester) async {
     await open(tester, lang: 'en');
+    await tester.tap(find.byIcon(Icons.chat_bubble_outline));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byIcon(Icons.mic));
     await tick(tester);
     expect(lab.voiceProblem, VoiceProblem.noSpeech);
@@ -129,5 +144,13 @@ void voiceErrors() {
     expect(Voice.problemFor('error_speech_timeout'), VoiceProblem.noSpeech);
     expect(Voice.problemFor('error_busy'), VoiceProblem.notAvailable);
     expect(Voice.problemFor('error_network'), VoiceProblem.failed);
+    expect(
+      Voice.problemFor('error_server_disconnected'),
+      VoiceProblem.noLanguagePack,
+    );
+    expect(
+      Voice.problemFor('error_server_disconnected', online: true),
+      VoiceProblem.failed,
+    );
   });
 }

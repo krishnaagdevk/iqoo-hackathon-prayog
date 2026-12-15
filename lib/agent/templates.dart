@@ -1,6 +1,5 @@
 import '../physics/checks.dart';
 
-/// Every fixed sentence, as [English, Hindi]. A Hindi speaker should review these.
 const _t = <String, List<String>>{
   'removed': [
     'One sentence was removed because it had an unmeasured number.',
@@ -102,6 +101,9 @@ const _t = <String, List<String>>{
     'आपका फ़ोन ही भौतिकी की प्रयोगशाला है। सवाल पूछें या प्रयोग चुनें।',
   ],
   'questionHint': ['Or type a question', 'या अपना सवाल लिखें'],
+  'chatHint': ['Ask anything', 'कुछ भी पूछें'],
+  'chatTip': ['Ask Prayog', 'Prayog से पूछें'],
+  'chatSend': ['Send', 'भेजें'],
   'cardPendulum': ['Pendulum', 'लोलक'],
   'cardEyesFree': ['Pendulum without looking', 'बिना देखे लोलक'],
   'cardMagnet': ['Magnet', 'चुंबक'],
@@ -190,8 +192,14 @@ const _t = <String, List<String>>{
     'Use online voice (Google hears the audio)',
     'ऑनलाइन आवाज़ इस्तेमाल करें (Google आपकी आवाज़ सुनेगा)',
   ],
-  'voiceDownloading': ['Downloading the voice pack...', 'आवाज़ पैक डाउनलोड हो रहा है...'],
-  'voicePackReady': ['Voice pack ready. Tap the microphone.', 'आवाज़ पैक तैयार है। माइक्रोफ़ोन दबाएँ।'],
+  'voiceDownloading': [
+    'Downloading the voice pack...',
+    'आवाज़ पैक डाउनलोड हो रहा है...',
+  ],
+  'voicePackReady': [
+    'Voice pack ready. Tap the microphone.',
+    'आवाज़ पैक तैयार है। माइक्रोफ़ोन दबाएँ।',
+  ],
   'voicePackScheduled': [
     'Android will finish downloading the voice pack soon. Try again in a minute.',
     'Android जल्द ही आवाज़ पैक डाउनलोड कर लेगा। एक मिनट बाद फिर कोशिश करें।',
@@ -206,7 +214,10 @@ const _t = <String, List<String>>{
   ],
   'recordTitlePendulum': ['Simple pendulum', 'सरल लोलक'],
   'recordTitleMagnet': ['Magnet field', 'चुंबक का क्षेत्र'],
-  'pdfRunsMagnet': ['Observations (distance, field)', 'प्रेक्षण (दूरी, क्षेत्र)'],
+  'pdfRunsMagnet': [
+    'Observations (distance, field)',
+    'प्रेक्षण (दूरी, क्षेत्र)',
+  ],
   'labelAi': ['AI', 'AI'],
   'labelMeasured': ['Measured', 'मापा हुआ'],
   'askHint': ['Ask about this result', 'इस नतीजे के बारे में पूछें'],
@@ -216,8 +227,8 @@ const _t = <String, List<String>>{
     'फ़ोन बहुत गर्म है। मापने से पहले उसे ठंडा होने दें।',
   ],
   'unsupported': [
-    'I can do two experiments: the pendulum and the magnet.',
-    'मैं दो प्रयोग कर सकता हूँ: लोलक और चुंबक।',
+    'I can only run the pendulum and the magnet experiments. For other questions, set up the AI in the app settings.',
+    'मैं सिर्फ़ लोलक और चुंबक के प्रयोग कर सकता हूँ। दूसरे सवालों के लिए AI सेट करें।',
   ],
   'notHeard': [
     'I did not hear that. Please try again or use the buttons.',
@@ -326,17 +337,25 @@ const _labels = <String, List<String>>{
   'g': ['g', 'g'],
   'uncertainty in g': ['uncertainty in g', 'g की अनिश्चितता'],
   'average g': ['average g', 'औसत g'],
-  'uncertainty in average g': ['uncertainty in average g', 'औसत g की अनिश्चितता'],
-  'exponent of T against L': ['exponent of T against L', 'T का L के सापेक्ष घातांक'],
+  'uncertainty in average g': [
+    'uncertainty in average g',
+    'औसत g की अनिश्चितता',
+  ],
+  'exponent of T against L': [
+    'exponent of T against L',
+    'T का L के सापेक्ष घातांक',
+  ],
   'exponent of field against distance': [
     'exponent of field against distance',
     'क्षेत्र का दूरी के सापेक्ष घातांक',
   ],
-  'uncertainty in exponent': ['uncertainty in exponent', 'घातांक की अनिश्चितता'],
+  'uncertainty in exponent': [
+    'uncertainty in exponent',
+    'घातांक की अनिश्चितता',
+  ],
   'distance': ['distance', 'दूरी'],
 };
 
-/// A ledger label in the record's language. Unknown labels are left as they are.
 String ledgerLabel(String label, String lang) {
   final i = lang == 'hi' ? 1 : 0;
   final fixed = _labels[label];
@@ -346,7 +365,6 @@ String ledgerLabel(String label, String lang) {
   return label;
 }
 
-/// "run2" as "run 2" or "माप 2"; the fit and magnet sources by name.
 String sourceLabel(String source, String lang) {
   final m = RegExp(r'^run(\d+)$').firstMatch(source);
   if (m != null) return lang == 'hi' ? 'माप ${m[1]}' : 'run ${m[1]}';

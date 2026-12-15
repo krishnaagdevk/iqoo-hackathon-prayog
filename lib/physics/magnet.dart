@@ -2,10 +2,9 @@ import 'dart:math';
 
 import 'power_law.dart';
 
-/// Magnet field vs distance: baseline, readings, baseline again, fit.
 class MagnetRun {
   List<double>? baseline;
-  double noise = 0; // µT, spread of the baseline
+  double noise = 0;
   final readings = <({double cm, double field})>[];
 
   static List<double> mean(List<List<double>> s) => [
@@ -21,7 +20,6 @@ class MagnetRun {
     readings.clear();
   }
 
-  /// Returns null if accepted, else a template key saying why not.
   String? add(double cm, List<List<double>> samples) {
     if (baseline == null || samples.isEmpty) return 'needBaseline';
     if (cm < 5) return 'tooClose';
@@ -32,7 +30,6 @@ class MagnetRun {
     return null;
   }
 
-  /// Null if the baseline moved too much: redo the run.
   LawFit? finish(List<List<double>> endBaseline) {
     if (readings.length < 4 || magnetField(mean(endBaseline), baseline!) > 2) {
       return null;

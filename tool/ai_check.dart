@@ -1,6 +1,3 @@
-// Checks the Gemini settings in .env from this computer: dart run tool/ai_check.dart
-// Add --eval to score the 40 questions in test/agent/questions.json (needs at least 36 right).
-// Never prints the key.
 import 'dart:convert';
 import 'dart:io';
 
@@ -62,7 +59,6 @@ Future<void> main(List<String> args) async {
   }
 }
 
-/// Each question once, 5 s apart for free-tier limits. A failed call counts as a miss, not as the keyword answer.
 Future<void> eval(CloudLlm llm) async {
   final all = (jsonDecode(
     File('test/agent/questions.json').readAsStringSync(),

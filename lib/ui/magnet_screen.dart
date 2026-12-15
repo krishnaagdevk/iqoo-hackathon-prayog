@@ -25,7 +25,6 @@ class _MagnetScreenState extends State<MagnetScreen> {
   bool _busy = false;
   String _message = '';
 
-  /// Which steps are current: 1 and 2 until the baseline is taken, then 3 for the distances, then 4.
   bool _current(int i) => lab.magnet.baseline == null
       ? i <= 2
       : i == (lab.magnet.readings.length < 4 ? 3 : 4);
@@ -41,7 +40,6 @@ class _MagnetScreenState extends State<MagnetScreen> {
     });
   }
 
-  /// Two seconds of fresh readings.
   Future<List<List<double>>> _collect() async {
     setState(() => _busy = true);
     _window.clear();
@@ -72,7 +70,7 @@ class _MagnetScreenState extends State<MagnetScreen> {
     if (!mounted) return;
     final fit = s.isEmpty ? null : lab.magnet.finish(s);
     if (fit == null) return setState(() => _message = tr('redo', lab.lang));
-    await _sub?.cancel(); // sensor off before the model runs
+    await _sub?.cancel();
     await lab.reportMagnet(fit);
   }
 

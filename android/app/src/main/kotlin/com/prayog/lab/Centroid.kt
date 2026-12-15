@@ -8,7 +8,6 @@ data class Blob(val x: Float, val y: Float, val area: Float, val conf: Float, va
 
 private const val MAX_DIST = 25f
 
-/** Colour blob in a YUV420 frame. Output is in rotated (screen) pixels, so x is always horizontal. */
 fun centroid(
     y: ByteBuffer, u: ByteBuffer, v: ByteBuffer, w: Int, h: Int, yStride: Int, uvStride: Int,
     uvPixelStride: Int, targetU: Int, targetV: Int, rotationDeg: Int,
@@ -28,7 +27,6 @@ fun centroid(
     if (count < 12) return Blob(0f, 0f, 0f, 0f, 0f)
     val mx = sx / sw
     val my = sy / sw
-    // Share of matched pixels close to the centre: low means scattered colour, not one ball.
     val limit = 2.25 * count / PI
     var near = 0
     for (cy in 0 until ch) {
@@ -57,10 +55,6 @@ private fun distance(u: ByteBuffer, v: ByteBuffer, i: Int, tu: Int, tv: Int): Fl
     return sqrt((du * du + dv * dv).toFloat())
 }
 
-/**
- * The colour (U, V) of the 20 x 20 chroma patch around ([cx], [cy]), or null if it is not one clear colour:
- * grey or white backgrounds and mixed patches are refused, so a failed calibration cannot ruin the old target.
- */
 fun colourTarget(u: ByteBuffer, v: ByteBuffer, rowStride: Int, pixelStride: Int, cx: Int, cy: Int): Pair<Int, Int>? {
     var su = 0.0; var sv = 0.0; var suu = 0.0; var svv = 0.0; var n = 0
     for (y in cy - 10 until cy + 10) {

@@ -69,7 +69,6 @@ const _words = <String, int>{
   'हजार': 1000,
 };
 
-// Longest first, so "seconds" wins over "s".
 const _units = <String, String>{
   'm/s²': 'm/s²',
   'degrees': '°',
@@ -97,7 +96,6 @@ const _units = <String, String>{
   '°': '°',
   'सेमी': 'cm',
   'मीटर': 'm',
-  // Units nothing here is measured in, so a number carrying one matches no entry.
   'kg': 'kg',
   'km': 'km',
   'mm': 'mm',
@@ -110,7 +108,6 @@ const _units = <String, String>{
   'T': 'T',
 };
 
-// After a bare 1 to 4, these make it a count rather than a measurement.
 const _counted = {
   'length',
   'lengths',
@@ -139,7 +136,6 @@ const _counted = {
 final _nextWord = RegExp(r'\s*([A-Za-z\u0900-\u0963\u0966-\u097F]+)');
 final _lastWord = RegExp(r'([A-Za-z\u0900-\u0963\u0966-\u097F]+)\s*$');
 
-/// "2 lengths", "run 1": counting, not a claim about a measured value.
 bool _isCount(String s, RegExpMatch m) {
   final next = _nextWord.matchAsPrefix(s, m.end)?[1]?.toLowerCase();
   final last = _lastWord.firstMatch(s.substring(0, m.start))?[1]?.toLowerCase();
@@ -152,12 +148,12 @@ bool _isCount(String s, RegExpMatch m) {
 final _number = RegExp(
   r'(?<![\d.])(?:(?<=^|[\s(=:])-)?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?',
 );
-final _letter = RegExp(r'[A-Za-z\u0900-\u0963\u0966-\u097F]'); // not the danda
+final _letter = RegExp(r'[A-Za-z\u0900-\u0963\u0966-\u097F]');
 
 String _normalise(String s) {
   var out = s
       .replaceAll(RegExp(r'[*_`$\\]'), '')
-      .replaceAll('−', '-') // a real minus sign
+      .replaceAll('−', '-')
       .replaceAllMapped(
         RegExp('[０-９]'),
         (m) => '${m[0]!.codeUnitAt(0) - 0xFF10}',
@@ -167,7 +163,6 @@ String _normalise(String s) {
         (m) => '${m[0]!.codeUnitAt(0) - 0x0966}',
       );
   out = out.replaceAllMapped(RegExp(r'(?<![\d.])\.(\d)'), (m) => '0.${m[1]}');
-  // Every way of writing metres per second squared becomes one.
   out = out
       .replaceAll(
         RegExp(
@@ -203,7 +198,6 @@ String? _unitAt(String s, int from) {
   return null;
 }
 
-/// The ledger value as it would be written in [unit], or null if the units do not convert.
 double? _valueIn(LedgerEntry e, String unit) {
   if (e.unit == unit) return e.value;
   if (unit == 'm' && e.unit == 'cm') return e.value / 100;
@@ -224,23 +218,25 @@ final _uncertaintyWords = RegExp(
 );
 final _negation = RegExp(r'\bnot\b|\bnever\b|नहीं');
 
-/// Facts that are always wrong, or ratios the measurements do not show.
 String? _wrongClaim(String s, List<LedgerEntry> ledger) {
   final t = s.toLowerCase();
   if (!_negation.hasMatch(t)) {
     for (final r in [
-      RegExp(r'\blonger\b[^.!?।]*\b(faster|quicker|less time|shorter period)\b'),
+      RegExp(
+        r'\blonger\b[^.!?।]*\b(faster|quicker|less time|shorter period)\b',
+      ),
       RegExp(r'\bshorter\b[^.!?।]*\b(slower|more time|longer period)\b'),
       RegExp(r'(लंबी|लम्बी)[^.!?।]*(तेज़|तेज|जल्दी|कम समय)'),
       RegExp(r'छोटी[^.!?।]*(धीमा|धीमी|धीरे|ज़्यादा समय|अधिक समय)'),
-      RegExp(r'\b(farther|further)\b[^.!?।]*\b(stronger|increases|bigger|larger)\b'),
+      RegExp(
+        r'\b(farther|further)\b[^.!?।]*\b(stronger|increases|bigger|larger)\b',
+      ),
       RegExp(r'\b(closer|nearer)\b[^.!?।]*\b(weaker|decreases|smaller)\b'),
     ]) {
       final m = r.firstMatch(t);
       if (m != null) return m[0];
     }
   }
-  // "twice", "half": only allowed about periods, and only if the measured periods really have that ratio.
   final ratios = <String, double>{
     r'twice|double|doubled|दोगुन|दुगुन|दुगन|दोगुना': 2,
     r'thrice|triple|tripled|तिगुन': 3,
@@ -251,9 +247,11 @@ String? _wrongClaim(String s, List<LedgerEntry> ledger) {
       if (e.id.endsWith('.t')) e.value,
   ];
   for (final MapEntry(key: words, value: ratio) in ratios.entries) {
-    final m = RegExp('\\b(?:$words)').firstMatch(t) ?? RegExp(words).firstMatch(t);
+    final m =
+        RegExp('\\b(?:$words)').firstMatch(t) ?? RegExp(words).firstMatch(t);
     if (m == null) continue;
-    final aboutTime = RegExp(r'period|time|swing|took|long|समय|आवर्तकाल|झूल').hasMatch(t);
+    final aboutTime = RegExp(r'period|time|swing|took|long|समय|आवर्तकाल|झूल')
+        .hasMatch(t);
     final aboutG = RegExp(r'\bg\b|gravity|गुरुत्व').hasMatch(t);
     var shown = false;
     for (final a in periods) {
@@ -266,7 +264,6 @@ String? _wrongClaim(String s, List<LedgerEntry> ledger) {
   return null;
 }
 
-/// True only if every number in [sentence] matches a measured value (and unit).
 Verdict checkSentence(String sentence, List<LedgerEntry> ledger) {
   if (sentence.trim().isEmpty) return const Verdict(false, []);
   final s = _normalise(sentence);
@@ -287,7 +284,6 @@ Verdict checkSentence(String sentence, List<LedgerEntry> ledger) {
     final text = m[0]!;
     final n = double.parse(text);
     var unit = _unitAt(s, m.end);
-    // "a ± b unit": both numbers take the unit.
     if (unit == null &&
         i + 1 < matches.length &&
         s.substring(m.end, matches[i + 1].start).trim() == '±') {
@@ -305,7 +301,6 @@ Verdict checkSentence(String sentence, List<LedgerEntry> ledger) {
         ? 0
         : text.substring(dot + 1).split(RegExp('[eE]')).first.length;
     final tolerance = 0.5 * pow(10, -decimals);
-    // Words just before this number say whether it is an uncertainty.
     final gap = s.substring(i == 0 ? 0 : matches[i - 1].end, m.start);
     final isUncertainty = _uncertaintyWords.hasMatch(gap);
     final hits = [
@@ -318,8 +313,6 @@ Verdict checkSentence(String sentence, List<LedgerEntry> ledger) {
     final shown = unit == null ? text : '$text $unit';
     hits.isEmpty ? bad.add(shown) : found.add((shown, hits, clauseOf(m.start)));
   }
-  // Each clause that names one string length: its other numbers must come from that run.
-  // A clause that names none keeps the length of the one before it.
   Set<String>? context;
   final clauses = {for (final f in found) f.$3}.toList()..sort();
   for (final c in clauses) {

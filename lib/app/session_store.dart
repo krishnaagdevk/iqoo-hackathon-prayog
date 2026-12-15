@@ -21,13 +21,11 @@ class Session {
   });
   final DateTime when;
   final String title, question;
-  final List<String>
-  lines; // result lines: measured numbers and fixed sentences
+  final List<String> lines;
   final List<double> plot;
   final String lang, aim, method, conclusion, aiSummary, model;
-  final String kind; // 'pendulum' or 'magnet'
-  final List<List<String>>
-  rows; // one per run: length, period, g or the reason it failed
+  final String kind;
+  final List<List<String>> rows;
 
   Map<String, dynamic> toJson() => {
     'when': when.toIso8601String(),
@@ -69,7 +67,6 @@ class SessionStore {
   SessionStore(this.dir);
   final Future<Directory> Function() dir;
 
-  /// Small settings (language, ball size) in one file next to the records.
   Future<Map<String, dynamic>> readPrefs() async {
     try {
       final f = File('${(await dir()).path}/prefs.txt');
@@ -104,15 +101,12 @@ class SessionStore {
             jsonDecode(await f.readAsString()) as Map<String, dynamic>,
           ),
         );
-      } catch (_) {
-        // A damaged file must not hide the others.
-      }
+      } catch (_) {}
     }
     return out..sort((a, b) => b.when.compareTo(a.when));
   }
 }
 
-/// The practical record as [heading, text] sections, in the session's language.
 List<List<String>> recordSections(Session s) {
   String or(String v) => v.isEmpty ? '-' : v;
   final l = s.lang;
@@ -132,10 +126,8 @@ List<List<String>> recordSections(Session s) {
   ];
 }
 
-/// The plot is drawn after this section (the table of runs).
 int recordPlotAfter(Session s) => 4;
 
-/// The (x, y) labels for a record's plot.
 (String, String) recordAxes(Session s, String lang) => s.kind == 'magnet'
     ? (tr('axisDistance', lang), tr('axisField', lang))
     : (tr('axisTime', lang), tr('axisPosition', lang));

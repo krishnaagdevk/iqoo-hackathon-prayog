@@ -1,6 +1,5 @@
 import 'checks.dart';
 
-/// One tracked frame: seconds, pixels, blob area px², confidence 0..1.
 class Sample {
   const Sample(this.t, this.x, this.y, this.area, this.conf);
   final double t, x, y, area, conf;

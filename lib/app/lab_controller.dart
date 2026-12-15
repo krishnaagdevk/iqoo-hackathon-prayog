@@ -21,7 +21,6 @@ import '../physics/types.dart';
 import 'recording.dart';
 import 'session_store.dart';
 
-/// The one object the screens talk to.
 class LabController extends ChangeNotifier {
   LabController(
     this.native,
@@ -43,27 +42,27 @@ class LabController extends ChangeNotifier {
   ExperimentPlan plan = const ExperimentPlan(Experiment.pendulum, [25, 100]);
   final runs = <RunResult>[];
   final said = <String>[];
-  final saidAi = <bool>[]; // parallel to [said]: written by the AI path
-  bool _quiet = false; // set by stopTalking
+  final saidAi = <bool>[];
+  final chat = <({bool mine, String text})>[];
+  bool _quiet = false;
   bool answering = false;
-  bool listening = false; // the microphone is open
-  String heard = ''; // the words heard so far while listening
-  VoiceProblem? voiceProblem; // why the last listen gave nothing
-  bool voiceOnline = false; // the person let Google hear the audio
+  bool listening = false;
+  String heard = '';
+  VoiceProblem? voiceProblem;
+  bool voiceOnline = false;
   bool downloadingVoice = false;
-  String caption = ''; // the last thing said, saved or not
-  String lastResult = ''; // the last result sentence, for saying it again
+  String caption = '';
+  String lastResult = '';
   int _speaking = 0;
   bool get speaking => _speaking > 0;
   String _fixedConclusion = '';
-  bool isReplay = false; // stays true until the next experiment is started
+  bool isReplay = false;
   List<Sample> samples = [];
   List<double> plot = [];
-  List<double> fitPlot =
-      []; // the fitted line, same points as [plot], magnet only
+  List<double> fitPlot = [];
   bool busy = false;
-  double ballCm = 4.0; // diameter of the ball, sets the pixel scale
-  int swings = 0; // live count while measuring
+  double ballCm = 4.0;
+  int swings = 0;
   int _thermal = 0;
   int get thermalStatus => _thermal;
   set thermalStatus(int s) {
@@ -76,11 +75,9 @@ class LabController extends ChangeNotifier {
   LlmProblem? _problem;
   DateTime _pausedUntil = DateTime(0);
 
-  /// Null: the last AI call worked, or none was needed yet.
   LlmProblem? get aiProblem => llm.isReady ? _problem : LlmProblem.notSetUp;
   bool get basicMode => aiProblem != null;
 
-  /// After a failure the AI is left alone for 30 s, so a dead network is not waited on at every step.
   bool get aiAvailable => llm.isReady && !now().isBefore(_pausedUntil);
 
   void aiFailed(Object error) {
@@ -97,15 +94,13 @@ class LabController extends ChangeNotifier {
 
   MagnetRun magnet = MagnetRun();
   final _done = <Tool>{};
-  int _session = 0; // raised when an experiment starts or the screen is left
+  int _session = 0;
   Completer<void>? _measureDone;
   DateTime? _savedWhen;
   String _title = '';
   final _asked = <String>[];
   bool _stale(int s) => s != _session;
 
-  /// Leaving a screen: end any run, drop everything still in flight and go quiet.
-  /// Does not notify, so it is safe to call from dispose.
   void leave() {
     _session++;
     _quiet = true;
@@ -113,11 +108,17 @@ class LabController extends ChangeNotifier {
     voice.stop();
   }
 
-  Future<void> _sayIn(int s, String text, {bool ai = false, bool record = true}) async {
+  Future<void> _sayIn(
+    int s,
+    String text, {
+    bool ai = false,
+    bool record = true,
+  }) async {
     if (_stale(s)) return;
     await say(text, ai: ai, record: record);
   }
-  int _decisions = 0; // AI choices in this experiment, the plan included
+
+  int _decisions = 0;
   bool _repeated = false, _repeatPending = false;
 
   int get okRuns => runs.where((r) => r.ok).length;
@@ -125,11 +126,9 @@ class LabController extends ChangeNotifier {
       plan.valuesCm[okRuns.clamp(0, plan.valuesCm.length - 1)];
   bool get finished => state == LabState.fitted || state == LabState.saved;
 
-  /// The next thing needed is another pendulum run.
   bool get wantsRun =>
       !finished && (okRuns < plan.valuesCm.length || _repeatPending);
 
-  /// Language and ball size from the last launch. Damaged or missing settings are ignored.
   Future<void> loadSettings() async {
     final p = await store.readPrefs();
     final l = p['lang'];
@@ -156,7 +155,6 @@ class LabController extends ChangeNotifier {
     await _savePrefs();
   }
 
-  /// [record] false is for guidance, which is spoken and shown but not kept in the practical record.
   Future<void> say(String text, {bool ai = false, bool record = true}) async {
     if (ai && _quiet) return;
     caption = text;
@@ -173,7 +171,6 @@ class LabController extends ChangeNotifier {
     }
   }
 
-  /// Opens the microphone. Returns what was said, or null after saying why nothing came.
   Future<String?> hear() async {
     if (listening) return null;
     listening = true;
@@ -198,14 +195,12 @@ class LabController extends ChangeNotifier {
     final why = voice.lastProblem ?? VoiceProblem.noSpeech;
     voiceProblem = why;
     _log('check', 'voice: ${why.name} ${voice.lastError}'.trim());
-    await say(
+    await _chatSay(
       tr(why == VoiceProblem.noSpeech ? 'notHeard' : 'voice_${why.name}', lang),
-      record: false,
     );
     return null;
   }
 
-  /// Fetches the offline speech pack for the current language.
   Future<void> downloadVoicePack() async {
     downloadingVoice = true;
     notifyListeners();
@@ -228,7 +223,6 @@ class LabController extends ChangeNotifier {
     );
   }
 
-  /// The person chose to let Google hear the audio. Used for this session only.
   void useOnlineVoice() {
     voiceOnline = true;
     voiceProblem = null;
@@ -236,10 +230,8 @@ class LabController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Second tap on the microphone: stop and use what was heard.
   Future<void> stopListening() => voice.finish();
 
-  /// A follow-up question about the result. The numbers it may quote are the ledger's.
   Future<void> askAbout(String question) async {
     var q = question.trim();
     if (q.isEmpty || answering) return;
@@ -253,25 +245,35 @@ class LabController extends ChangeNotifier {
     _quiet = false;
     notifyListeners();
     try {
-      await _sayExplanation(session, question: q);
-      aiWorked();
-      if (!_stale(session)) {
-        _asked.add(q);
-        if (_savedWhen != null) await _saveSession();
+      final answered = await _sayExplanation(session, question: q);
+      if (answered) {
+        aiWorked();
+        if (!_stale(session)) {
+          _asked.add(q);
+          if (_savedWhen != null) await _saveSession();
+        }
+      } else if (!_stale(session) && !_quiet) {
+        await say(tr('ai_failed', lang));
       }
     } catch (e) {
       aiFailed(e);
+      if (!_stale(session) && !_quiet) {
+        await say(tr('ai_${(_problem ?? LlmProblem.failed).name}', lang));
+      }
     } finally {
       answering = false;
       notifyListeners();
     }
   }
 
-  Future<void> _sayExplanation(int session, {String? question}) async {
+  Future<bool> _sayExplanation(int session, {String? question}) async {
+    var spoke = false;
     await for (final s in explain(ledger, lang, llm, question: question)) {
       if (_quiet || _stale(session)) break;
+      spoke = true;
       await say(s, ai: s != tr('removed', lang));
     }
+    return spoke;
   }
 
   void _log(String kind, String detail, {String? runId}) =>
@@ -306,8 +308,40 @@ class LabController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Returns the experiment to open, or unsupported.
+  Future<void> _answerGeneral(String q) async {
+    final session = _session;
+    answering = true;
+    _quiet = false;
+    notifyListeners();
+    try {
+      var spoke = false;
+      await for (final s in answerGeneral(q, lang, llm)) {
+        if (_quiet || _stale(session)) break;
+        spoke = true;
+        chat.add((mine: false, text: s));
+        await say(s, ai: true, record: false);
+      }
+      if (spoke) {
+        aiWorked();
+      } else {
+        await _chatSay(tr('ai_failed', lang));
+      }
+    } catch (e) {
+      aiFailed(e);
+      await _chatSay(tr('ai_${(_problem ?? LlmProblem.failed).name}', lang));
+    } finally {
+      answering = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _chatSay(String text) async {
+    chat.add((mine: false, text: text));
+    await say(text, record: false);
+  }
+
   Future<Experiment> ask(String q) async {
+    chat.add((mine: true, text: q.trim()));
     busy = true;
     notifyListeners();
     var p = planByKeywords(q);
@@ -327,7 +361,11 @@ class LabController extends ChangeNotifier {
     question = q;
     if (p.experiment == Experiment.unsupported) {
       notifyListeners();
-      await say(tr('unsupported', lang));
+      if (aiAvailable) {
+        await _answerGeneral(q);
+      } else {
+        await _chatSay(tr('unsupported', lang));
+      }
     } else {
       final asked = _problem == null && llm.isReady;
       _reset(p);
@@ -340,7 +378,6 @@ class LabController extends ChangeNotifier {
     return p.experiment;
   }
 
-  /// One pendulum run: collect frames until 10 full swings or 30 s.
   Future<RunResult?> measure(double lengthCm, {required bool eyesFree}) async {
     final session = _session;
     state = LabState.ready;
@@ -355,7 +392,7 @@ class LabController extends ChangeNotifier {
     final sub = native.bob().listen((f) {
       if (_stale(session)) return;
       first ??= f.sample.t;
-      if (f.sample.t - first! < 1) return; // skip the hand letting go
+      if (f.sample.t - first! < 1) return;
       samples.add(f.sample);
       if (f.visible) plot.add(f.sample.x);
       if (samples.length - checkedAt < 15) return;
@@ -375,7 +412,6 @@ class LabController extends ChangeNotifier {
     return addRun(lengthCm, samples);
   }
 
-  /// Plays a recorded run through the same analysis as a live one. Always labelled REPLAY.
   Future<RunResult?> replay(Recording r, {double speed = 1}) async {
     final session = _session;
     isReplay = true;
@@ -414,7 +450,6 @@ class LabController extends ChangeNotifier {
     return addRun(r.lengthM * 100, r.samples);
   }
 
-  /// Judges the samples and records the numbers. Separate so tests can call it.
   RunResult addRun(double lengthCm, List<Sample> data) {
     final id = 'run${runs.length + 1}';
     final r = analysePendulum(
@@ -457,7 +492,6 @@ class LabController extends ChangeNotifier {
         )
       : r.issues.map((i) => issueText(i, lang)).join(' ');
 
-  /// Speaks the result and, when all lengths are done, lets the agent finish.
   Future<void> report(RunResult r) async {
     final session = _session;
     _log('template', describe(r), runId: r.id);
@@ -472,7 +506,6 @@ class LabController extends ChangeNotifier {
       if (r.ok) r,
   ];
 
-  /// The AI picks each next step from the allowed ones. Code does the step.
   Future<void> _agent(int session) async {
     while (state != LabState.saved && !_stale(session)) {
       final allowed = allowedTools(
@@ -516,7 +549,7 @@ class LabController extends ChangeNotifier {
         case Tool.saveRecord:
           await explainAndSave(tr('recordTitlePendulum', lang), session);
         case Tool.measurePendulum || Tool.measureMagnet:
-          return; // never allowed once runs are done
+          return;
       }
     }
   }
@@ -593,7 +626,6 @@ class LabController extends ChangeNotifier {
     );
   }
 
-  /// Saves the record at once, lets the AI explain, then saves it again with the AI's lines.
   Future<void> explainAndSave(String title, int session) async {
     _title = title;
     _savedWhen = now();
@@ -617,7 +649,6 @@ class LabController extends ChangeNotifier {
     await say(tr('saved', lang));
   }
 
-  /// Writes the current experiment to its one file. Built before the write, so leaving cannot mix experiments.
   Future<void> _saveSession() {
     final aiLines = [
       for (var i = 0; i < said.length; i++)
@@ -724,7 +755,6 @@ class LabController extends ChangeNotifier {
     await explainAndSave(tr('recordTitleMagnet', lang), session);
   }
 
-  /// Keeps the last run as a recording for the replay tests and the replay button.
   Future<String> saveReplay(Directory dir, double lengthCm) async {
     final file = File(
       '${dir.path}/replay-${DateTime.now().millisecondsSinceEpoch}.json',

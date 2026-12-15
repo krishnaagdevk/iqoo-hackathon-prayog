@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'llm.dart';
 
-/// Google Gemini through its OpenAI-compatible endpoint. Only text and numbers leave the phone.
 class CloudLlm implements Llm {
   CloudLlm({required this.key, required this.baseUrl, required this.model});
   final String key, baseUrl, model;
@@ -40,7 +39,7 @@ class CloudLlm implements Llm {
         jsonEncode({
           'model': model,
           'temperature': 0,
-          'max_tokens': 2000, // thinking uses part of this
+          'max_tokens': 2000,
           'reasoning_effort': 'low',
           'messages': [
             {'role': 'system', 'content': system},
@@ -80,7 +79,6 @@ class CloudLlm implements Llm {
   ) async {
     final client = _client();
     try {
-      // Some servers ignore response_format, so the schema is in the prompt as well.
       final res = await _post(
         client,
         '$system\nReply with only a JSON object matching this schema: ${jsonEncode(schema)}',
@@ -127,9 +125,7 @@ class CloudLlm implements Llm {
         _checkNotCut(choices[0]);
       }
     } finally {
-      client.close(
-        force: true,
-      ); // also stops the request if the listener cancels
+      client.close(force: true);
     }
   }
 }

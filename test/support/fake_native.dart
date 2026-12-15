@@ -40,7 +40,6 @@ class FakeNative extends Native {
     return calibrateResult;
   }
 
-  /// One frame of a 640 px wide picture.
   void frame(double t, double xNorm, {bool visible = true}) => bobs.add(
     Frame(Sample(t, 640 * (xNorm + .5), 200, 600, visible ? 1 : 0), 150, 640),
   );
@@ -56,15 +55,14 @@ class FakeNative extends Native {
   }
 }
 
-/// Records what was said. [gate] holds speech open until completed.
 class FakeVoice extends Voice {
   final spoken = <String>[];
   Completer<void>? gate;
   int stops = 0;
-  String? heard; // what listen() returns; null means nothing was heard
-  VoiceProblem? problem; // why, when nothing was heard
-  List<String> partials = []; // words shown while listening
-  Completer<void>? listenGate; // holds listen() open until completed
+  String? heard;
+  VoiceProblem? problem;
+  List<String> partials = [];
+  Completer<void>? listenGate;
   int finishes = 0;
   bool? lastOnline;
   @override

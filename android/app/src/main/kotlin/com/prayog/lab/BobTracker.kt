@@ -30,7 +30,6 @@ import java.util.concurrent.Executors
 import kotlin.math.max
 import kotlin.math.min
 
-/** Camera preview plus per-frame tracking. Only small numbers leave this class. */
 @OptIn(ExperimentalCamera2Interop::class)
 class BobTracker(private val context: Context, private val owner: LifecycleOwner, private val feedback: Feedback) :
     EventChannel.StreamHandler {
@@ -66,7 +65,6 @@ class BobTracker(private val context: Context, private val owner: LifecycleOwner
 
     @Volatile private var calibrateDone: ((Boolean) -> Unit)? = null
 
-    /** [done] is told, on the main thread, whether a clear colour was found and kept. */
     fun calibrateColour(done: (Boolean) -> Unit) {
         calibrateDone = done
         calibrate = true
@@ -81,7 +79,6 @@ class BobTracker(private val context: Context, private val owner: LifecycleOwner
         }
     }
 
-    /** Highest fixed frame rate up to 60 that the back camera offers. */
     private fun fpsRange(): Range<Int>? {
         val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
         val back = manager.cameraIdList.firstOrNull {

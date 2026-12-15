@@ -10,7 +10,6 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import io.flutter.plugin.common.MethodChannel
 
-/** Is the offline speech pack for a language on the phone, and can it be fetched? Needs Android 13 to say. */
 object VoicePack {
     private fun intent(tag: String) = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
         .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -18,7 +17,6 @@ object VoicePack {
 
     private fun has(list: List<String>, tag: String) = list.any { it.equals(tag, ignoreCase = true) }
 
-    /** Replies "installed", "missing", "unsupported" or "unknown". */
     fun check(context: Context, tag: String, result: MethodChannel.Result) {
         if (Build.VERSION.SDK_INT < 33 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
             result.success("unknown")
@@ -44,7 +42,6 @@ object VoicePack {
         })
     }
 
-    /** Replies "done", "scheduled" (Android finishes it later), "failed" or "unsupported". */
     fun download(context: Context, tag: String, result: MethodChannel.Result) {
         if (Build.VERSION.SDK_INT < 33 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
             result.success("unsupported")

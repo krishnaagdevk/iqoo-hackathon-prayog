@@ -9,7 +9,6 @@ enum SetupIssue {
   lengthLooksWrong,
 }
 
-/// Live checks before a run. [bobXNorm] is -0.5..0.5 across the frame.
 List<SetupIssue> checkPendulumSetup({
   required bool bobVisible,
   required double bobLuma,
@@ -22,7 +21,6 @@ List<SetupIssue> checkPendulumSetup({
   if (bobVisible && bobXNorm.abs() > 0.25) SetupIssue.offCentre,
 ];
 
-/// Middle of the ball's path over the last 2.5 s, so a swinging ball is not "off centre".
 class CentreTracker {
   final _seen = <(double, double)>[];
   void add(double t, double xNorm) {

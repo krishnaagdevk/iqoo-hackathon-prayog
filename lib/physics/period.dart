@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'types.dart';
 
-/// Period of the horizontal swing, or null if it cannot be fitted.
 PeriodFit? estimatePeriod(List<Sample> s) {
   if (s.length < 30) return null;
   final n = s.length;
@@ -14,7 +13,7 @@ PeriodFit? estimatePeriod(List<Sample> s) {
   if (peak < 5) return null;
 
   final crossings = _crossings(t, x, peak);
-  if (crossings.length < 6) return null; // under 3 cycles
+  if (crossings.length < 6) return null;
   final rough = 2 * (crossings.last - crossings.first) / (crossings.length - 1);
 
   var best = rough;
@@ -49,7 +48,6 @@ PeriodFit? estimatePeriod(List<Sample> s) {
   );
 }
 
-/// Zero-crossing times; hysteresis of 20% of the peak stops noise adding crossings.
 List<double> _crossings(List<double> t, List<double> x, double peak) {
   final h = 0.2 * peak;
   final out = <double>[];
@@ -68,7 +66,6 @@ List<double> _crossings(List<double> t, List<double> x, double peak) {
   return out;
 }
 
-/// Full swings so far. Cheap enough to call during a run.
 int countSwings(List<Sample> s) {
   if (s.length < 10) return 0;
   final mean = s.fold(0.0, (a, p) => a + p.x) / s.length;
@@ -81,7 +78,6 @@ int countSwings(List<Sample> s) {
   return ((s.last.t - s.first.t) / period + 0.05).floor();
 }
 
-/// Linear least squares of x on cos, sin, 1, t for a fixed period.
 ({double rss, double amplitude}) _fit(
   List<double> t,
   List<double> x,

@@ -11,7 +11,6 @@ enum Tool {
   saveRecord,
 }
 
-/// The moves the current state allows. The model may only pick one of these.
 Set<Tool> allowedTools(
   LabState s,
   Experiment e, {
