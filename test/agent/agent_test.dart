@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prayog/agent/llm.dart';
 import 'package:prayog/agent/lab_machine.dart';
 import 'package:prayog/agent/ledger.dart';
 import 'package:prayog/agent/planner.dart';
@@ -20,12 +21,12 @@ void main() {
     expect(await nextTool({Tool.checkSetup}, '', one), Tool.checkSetup);
     expect(one.jsonCalls, 0);
     final allowed = {Tool.checkSetup, Tool.fit};
-    expect(await nextTool(allowed, '', FakeLlm(failLoad: true)), Tool.fit);
+    expect(await nextTool(allowed, '', FakeLlm(fail: const LlmException(LlmProblem.offline))), Tool.fit);
     expect(await nextTool(allowed, '', FakeLlm(reply: {'tool': 'saveRecord'})), Tool.fit);
     expect(await nextTool(allowed, '', FakeLlm(reply: {'tool': 'checkSetup'})), Tool.checkSetup);
   });
   test('planner keyword fallback', () async {
-    final llm = FakeLlm(failLoad: true);
+    final llm = FakeLlm(fail: const LlmException(LlmProblem.offline));
     for (final q in ['Does a longer string make the swing slower?', 'क्या लंबी डोरी से झूला धीमा होता है?']) {
       final p = await planQuestion(q, llm);
       expect(p.experiment, Experiment.pendulum, reason: q);
@@ -40,5 +41,12 @@ void main() {
     expect(out.first, 'The swing got slower.');
     expect(out.last, contains('removed'));
     expect(ledger.events.where((e) => e.kind == 'blocked'), hasLength(1));
+  });
+  test('a reply cut off mid-number is never shown', () async {
+    final ledger = Ledger()..add(const LedgerEntry('g', 'g', 9.79, 'm/s²', 'r'));
+    final out = <String>[];
+    final llm = FakeLlm(tokens: ['It got slower. g is 9.'], fail: const LlmException(LlmProblem.failed));
+    await expectLater(explain(ledger, 'en', llm).forEach(out.add), throwsA(isA<LlmException>()));
+    expect(out, ['It got slower.']);
   });
 }

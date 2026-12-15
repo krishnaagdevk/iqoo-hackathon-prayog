@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prayog/agent/llm.dart';
 import 'package:prayog/agent/firewall.dart';
 import 'package:prayog/agent/ledger.dart';
 import 'package:prayog/agent/planner.dart';
@@ -35,7 +36,7 @@ void main() {
   });
   test('an AI failure while planning is reported, not hidden', () async {
     Object? why;
-    await planQuestion('pendulum', FakeLlm(failLoad: true), onError: (e) => why = e);
-    expect(why.toString(), contains('model file missing'));
+    await planQuestion('pendulum', FakeLlm(fail: const LlmException(LlmProblem.offline)), onError: (e) => why = e);
+    expect(why.toString(), contains('offline'));
   });
 }

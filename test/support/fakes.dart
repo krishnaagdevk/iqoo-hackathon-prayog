@@ -1,33 +1,28 @@
 import 'package:prayog/agent/llm.dart';
 
 class FakeLlm implements Llm {
-  FakeLlm({this.reply = const {}, this.tokens = const [], this.failLoad = false});
+  FakeLlm({this.reply = const {}, this.tokens = const [], this.fail, this.ready = true});
   Map<String, dynamic> reply;
   List<String> tokens;
-  bool failLoad;
-  int jsonCalls = 0;
+  Object? fail; // thrown by json, and by text after its tokens
+  bool ready;
+  int jsonCalls = 0, textCalls = 0;
   @override
   String get name => 'Fake';
   @override
-  bool get isReady => !failLoad;
-  @override
-  Future<void> load() async {
-    if (failLoad) throw StateError('model file missing');
-  }
+  bool get isReady => ready;
 
   @override
   Future<Map<String, dynamic>> json(String system, String user, Map<String, dynamic> schema) async {
     jsonCalls++;
-    await load();
+    if (fail != null) throw fail!;
     return reply;
   }
 
   @override
   Stream<String> text(String system, String user) async* {
-    await load();
+    textCalls++;
     yield* Stream.fromIterable(tokens);
+    if (fail != null) throw fail!;
   }
-
-  @override
-  Future<void> unload() async {}
 }

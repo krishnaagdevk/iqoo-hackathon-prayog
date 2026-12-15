@@ -17,7 +17,6 @@ import '../physics/pendulum.dart';
 import '../physics/period.dart';
 import '../physics/power_law.dart';
 import '../physics/types.dart';
-import 'governor.dart';
 import 'session_store.dart';
 
 /// The one object the screens talk to.
@@ -59,26 +58,10 @@ class LabController extends ChangeNotifier {
 
   void _log(String kind, String detail, {String? runId}) => ledger.log(AuditEvent(kind, detail, runId: runId));
 
-  /// Loads the model if heat allows. False means: use the fixed sentences.
-  Future<bool> ensureLlm() async {
-    var headroom = double.nan;
-    try {
-      headroom = await native.headroom();
-    } catch (_) {}
-    if (loadFor(thermalStatus: thermalStatus, headroom: headroom) != Load.full) {
-      if (thermalStatus >= 3) await llm.unload();
-      _log('check', 'model skipped: phone is hot');
-      return false;
-    }
-    try {
-      await llm.load().timeout(const Duration(seconds: 90));
-      basicMode = false;
-    } catch (e) {
-      basicMode = true;
-      _log('check', 'model not available: $e');
-    }
-    notifyListeners();
-    return !basicMode;
+  /// False means: use the fixed sentences.
+  bool ensureLlm() {
+    if (!llm.isReady) basicMode = true;
+    return llm.isReady;
   }
 
   void start(Experiment e) {
@@ -102,7 +85,7 @@ class LabController extends ChangeNotifier {
   Future<Experiment> ask(String q) async {
     busy = true;
     notifyListeners();
-    final p = await ensureLlm() ? await planQuestion(q, llm) : planByKeywords(q);
+    final p = ensureLlm() ? await planQuestion(q, llm) : planByKeywords(q);
     busy = false;
     question = q;
     if (p.experiment == Experiment.unsupported) {
@@ -179,7 +162,7 @@ class LabController extends ChangeNotifier {
     _log('template', describe(r), runId: r.id);
     await say(describe(r));
     if (!r.ok || okRuns < plan.valuesCm.length) return;
-    var tool = await ensureLlm()
+    var tool = ensureLlm()
         ? await nextTool(
             allowedTools(state, plan.experiment, okRuns: okRuns, plannedRuns: plan.valuesCm.length),
             'All planned runs are measured.',
@@ -206,7 +189,7 @@ class LabController extends ChangeNotifier {
   }
 
   Future<void> explainAndSave(String title) async {
-    if (await ensureLlm()) {
+    if (ensureLlm()) {
       try {
         await for (final s in explain(ledger, lang, llm)) {
           await say(s);

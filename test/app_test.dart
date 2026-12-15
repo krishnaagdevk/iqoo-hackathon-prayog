@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prayog/agent/llm.dart';
 import 'package:prayog/app/governor.dart';
 import 'package:prayog/app/lab_controller.dart';
 import 'package:prayog/app/session_store.dart';
@@ -56,7 +57,7 @@ void main() {
 
   test('two runs without the model still reach a saved record', () async {
     final d = await Directory.systemTemp.createTemp();
-    final lab = LabController(Native(), FakeLlm(failLoad: true), SilentVoice(), SessionStore(() async => d))
+    final lab = LabController(Native(), FakeLlm(fail: const LlmException(LlmProblem.offline)), SilentVoice(), SessionStore(() async => d))
       ..lang = 'en';
     await lab.ask('Does a longer string make the swing slower?');
     for (final cm in [25.0, 100.0]) {
