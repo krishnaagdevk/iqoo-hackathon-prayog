@@ -44,6 +44,11 @@ const _t = <String, List<String>>{
     'ज़्यादातर अनिश्चितता डोरी की लंबाई नापने से आती है।',
   ],
   'timingMain': ['Most of the uncertainty comes from timing.', 'ज़्यादातर अनिश्चितता समय मापने से आती है।'],
+  'replayBanner': [
+    'REPLAY: recorded earlier, not live.',
+    'रीप्ले: पहले से रिकॉर्ड किया हुआ, लाइव नहीं।',
+  ],
+  'replayButton': ['Replay a recorded run', 'रिकॉर्ड किया रन दोबारा देखें'],
   'labelAi': ['AI', 'AI'],
   'labelMeasured': ['Measured', 'मापा हुआ'],
   'askHint': ['Ask about this result', 'इस नतीजे के बारे में पूछें'],

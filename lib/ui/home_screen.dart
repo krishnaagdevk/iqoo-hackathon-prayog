@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 import '../agent/lab_machine.dart';
 import '../agent/templates.dart';
 import '../app/lab_controller.dart';
+import '../app/recording.dart';
 import '../app/session_store.dart';
 import 'magnet_screen.dart';
 import 'run_screen.dart';
@@ -17,6 +18,15 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _question = TextEditingController();
+  List<Recording> _recordings = [];
+
+  @override
+  void initState() {
+    super.initState();
+    loadRecordings().then((r) {
+      if (mounted) setState(() => _recordings = r);
+    });
+  }
   LabController get lab => widget.lab;
 
   void _open(Experiment e, {bool eyesFree = false}) {
@@ -105,6 +115,11 @@ class _HomeScreenState extends State<HomeScreen> {
             lab.start(Experiment.magnet);
             _open(Experiment.magnet);
           }),
+          if (_recordings.isNotEmpty)
+            _button(tr('replayButton', lab.lang), Icons.replay, () {
+              lab.start(Experiment.pendulum);
+              Navigator.push(context, MaterialPageRoute(builder: (_) => RunScreen(lab, replay: _recordings)));
+            }),
           _button(
             'Records / रिकॉर्ड',
             Icons.folder,

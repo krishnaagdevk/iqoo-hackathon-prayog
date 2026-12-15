@@ -18,6 +18,7 @@ import '../physics/pendulum.dart';
 import '../physics/period.dart';
 import '../physics/power_law.dart';
 import '../physics/types.dart';
+import 'recording.dart';
 import 'session_store.dart';
 
 /// The one object the screens talk to.
@@ -39,6 +40,7 @@ class LabController extends ChangeNotifier {
   final saidAi = <bool>[]; // parallel to [said]: written by the AI path
   bool _quiet = false; // set by stopTalking
   bool answering = false;
+  bool isReplay = false; // stays true until the next experiment is started
   List<Sample> samples = [];
   List<double> plot = [];
   bool busy = false;
@@ -152,6 +154,7 @@ class LabController extends ChangeNotifier {
     plot = [];
     magnet = MagnetRun();
     state = LabState.setup;
+    isReplay = false;
     _done.clear();
     _decisions = 0;
     _repeated = _repeatPending = false;
@@ -216,6 +219,40 @@ class LabController extends ChangeNotifier {
     return addRun(lengthCm, samples);
   }
 
+  /// Plays a recorded run through the same analysis as a live one. Always labelled REPLAY.
+  Future<RunResult> replay(Recording r, {double speed = 1}) async {
+    isReplay = true;
+    ballCm = r.bobDiameterM * 100;
+    state = LabState.ready;
+    samples = [];
+    plot = [];
+    swings = 0;
+    notifyListeners();
+    var pending = 0.0;
+    double? last;
+    for (var i = 0; i < r.samples.length; i++) {
+      final s = r.samples[i];
+      if (last != null && speed.isFinite && speed > 0) {
+        pending += (s.t - last) / speed;
+        if (pending >= 0.03) {
+          await Future<void>.delayed(Duration(microseconds: (pending * 1e6).round()));
+          pending = 0;
+        }
+      }
+      last = s.t;
+      samples.add(s);
+      if (s.conf >= 0.5) plot.add(s.x);
+      if (i % 15 == 14) {
+        swings = countSwings([
+          for (final x in samples)
+            if (x.conf >= 0.5) x,
+        ]);
+        notifyListeners();
+      }
+    }
+    return addRun(r.lengthM * 100, r.samples);
+  }
+
   /// Judges the samples and records the numbers. Separate so tests can call it.
   RunResult addRun(double lengthCm, List<Sample> data) {
     final id = 'run${runs.length + 1}';
@@ -224,7 +261,7 @@ class LabController extends ChangeNotifier {
     state = LabState.measured;
     _log(
       'tool',
-      'measure_pendulum($lengthCm cm) ${data.length} frames -> '
+      '${isReplay ? 'REPLAY ' : ''}measure_pendulum($lengthCm cm) ${data.length} frames -> '
           '${r.ok ? "g=${r.g!.value.toStringAsFixed(2)}" : r.issues.map((i) => i.name).join(",")}',
       runId: id,
     );
@@ -355,7 +392,7 @@ class LabController extends ChangeNotifier {
       }
     }
     await store.save(
-      Session(DateTime.now(), title, question, [
+      Session(DateTime.now(), isReplay ? '$title (REPLAY)' : title, question, [
         for (final e in ledger.entries) '${e.source}: ${e.label} = ${e.value.toStringAsFixed(3)} ${e.unit}',
         ...said,
       ], List.of(plot)),
@@ -385,13 +422,7 @@ class LabController extends ChangeNotifier {
   /// Debug only: keep a real run for the replay tests.
   Future<void> saveReplay(Directory dir, double lengthCm) async {
     await File('${dir.path}/replay-${DateTime.now().millisecondsSinceEpoch}.json').writeAsString(
-      jsonEncode({
-        'lengthM': lengthCm / 100,
-        'bobDiameterM': ballCm / 100,
-        'samples': [
-          for (final s in samples) [s.t, s.x, s.y, s.area, s.conf],
-        ],
-      }),
+      jsonEncode(Recording(lengthCm / 100, ballCm / 100, samples).toJson()),
     );
   }
 }

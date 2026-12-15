@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../agent/templates.dart';
 import '../app/lab_controller.dart';
+import '../app/recording.dart';
 import '../device/native.dart';
 import '../physics/checks.dart';
 import '../physics/types.dart';
@@ -15,16 +16,18 @@ import 'audit_screen.dart';
 import 'plot_painter.dart';
 
 class RunScreen extends StatefulWidget {
-  const RunScreen(this.lab, {super.key, this.eyesFree = false, this.preview});
+  const RunScreen(this.lab, {super.key, this.eyesFree = false, this.preview, this.replay, this.replaySpeed = 1});
   final LabController lab;
   final bool eyesFree;
   final Widget? preview; // tests pass a placeholder
+  final List<Recording>? replay; // recorded runs to play instead of the camera
+  final double replaySpeed; // 1 = real time
   @override
   State<RunScreen> createState() => _RunScreenState();
 }
 
 class _RunScreenState extends State<RunScreen> {
-  late final _length = TextEditingController(text: lab.nextLengthCm.round().toString());
+  late final _length = TextEditingController(text: _lengthText());
   final _ball = TextEditingController(text: '4.0');
   var _centre = CentreTracker();
   LabController get lab => widget.lab;
@@ -43,7 +46,15 @@ class _RunScreenState extends State<RunScreen> {
     _open();
   }
 
+  bool get _live => _camera || widget.replay != null;
+
+  String _lengthText() {
+    final r = widget.replay;
+    return (r == null ? lab.nextLengthCm : r[lab.okRuns % r.length].lengthM * 100).round().toString();
+  }
+
   Future<void> _open() async {
+    if (widget.replay != null) return; // a replay needs no camera
     final ok = await lab.native.requestCamera();
     if (!mounted) return;
     if (!ok) return unawaited(lab.say(tr('noCamera', lab.lang)));
@@ -63,6 +74,7 @@ class _RunScreenState extends State<RunScreen> {
   }
 
   List<SetupIssue> get _issues {
+    if (widget.replay != null) return [];
     final f = _frame;
     return checkPendulumSetup(
       bobVisible: f?.visible ?? false,
@@ -98,7 +110,7 @@ class _RunScreenState extends State<RunScreen> {
 
   Future<void> _run() async {
     final cm = _lengthCm;
-    if (_measuring || cm == null || _ballSize == null || !_camera || lab.tooHot || _issues.isNotEmpty) return;
+    if (_measuring || cm == null || _ballSize == null || !_live || lab.tooHot || _issues.isNotEmpty) return;
     lab.ballCm = _ballSize!;
     setState(() {
       _measuring = true;
@@ -108,7 +120,9 @@ class _RunScreenState extends State<RunScreen> {
     if (widget.eyesFree) await lab.say(tr('measuring', lab.lang));
     await _frames?.cancel();
     _frames = null;
-    final r = await lab.measure(cm, eyesFree: widget.eyesFree);
+    final r = widget.replay == null
+        ? await lab.measure(cm, eyesFree: widget.eyesFree)
+        : await lab.replay(widget.replay![lab.okRuns % widget.replay!.length], speed: widget.replaySpeed);
     if (!mounted) return;
     setState(() {
       _last = r;
@@ -119,10 +133,10 @@ class _RunScreenState extends State<RunScreen> {
     await lab.report(r);
     if (!mounted || !lab.wantsRun) return;
     setState(() {
-      _camera = true;
-      _length.text = lab.nextLengthCm.round().toString();
+      _camera = widget.replay == null;
+      _length.text = _lengthText();
     });
-    _listen();
+    if (widget.replay == null) _listen();
   }
 
   @override
@@ -138,7 +152,7 @@ class _RunScreenState extends State<RunScreen> {
     listenable: lab,
     builder: (context, _) => Scaffold(
       appBar: AppBar(
-        title: Text(widget.eyesFree ? 'Eyes-free pendulum' : 'Pendulum'),
+        title: Text(widget.eyesFree ? 'Eyes-free pendulum' : (widget.replay != null ? 'Replay' : 'Pendulum')),
         actions: [
           IconButton(
             tooltip: 'Audit log',
@@ -188,10 +202,17 @@ class _RunScreenState extends State<RunScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (widget.replay != null || lab.isReplay)
+          Container(
+            color: Theme.of(context).colorScheme.tertiaryContainer,
+            padding: const EdgeInsets.all(12),
+            child: Text(tr('replayBanner', lab.lang), style: const TextStyle(fontWeight: FontWeight.bold)),
+          ),
         if (_camera) Center(child: _previewBox),
         if (!lab.finished) ...[
           TextField(
             controller: _length,
+            enabled: widget.replay == null,
             keyboardType: TextInputType.number,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
@@ -201,6 +222,7 @@ class _RunScreenState extends State<RunScreen> {
           ),
           TextField(
             controller: _ball,
+            enabled: widget.replay == null,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             onChanged: (_) => setState(() => lab.ballCm = _ballSize ?? lab.ballCm),
             decoration: InputDecoration(
@@ -218,7 +240,7 @@ class _RunScreenState extends State<RunScreen> {
             child: const Text('Calibrate colour (ball in the middle)'),
           ),
           FilledButton(
-            onPressed: _measuring || lab.tooHot || issues.isNotEmpty || _lengthCm == null || _ballSize == null || !_camera
+            onPressed: _measuring || lab.tooHot || issues.isNotEmpty || _lengthCm == null || _ballSize == null || !_live
                 ? null
                 : _run,
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(64)),

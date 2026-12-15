@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:prayog/agent/llm.dart';
 import 'package:prayog/agent/templates.dart';
 import 'package:prayog/app/lab_controller.dart';
+import 'package:prayog/app/recording.dart';
 import 'package:prayog/app/session_store.dart';
+import 'package:prayog/agent/lab_machine.dart';
 import 'package:prayog/device/native.dart';
 import 'package:prayog/device/voice.dart';
 import 'package:prayog/physics/magnet.dart';
@@ -144,5 +146,35 @@ void main() {
     final c = await twoRuns(FakeLlm(ready: false), secondEntered: 105);
     expect(c.said, contains(tr('disagree', 'en')));
     expect(has(c, 'g.mean'), isFalse);
+  });
+
+  test('replay gives the same result as a live run on the same samples', () async {
+    final data = syntheticSwing(lengthM: .5, ampDeg: 7);
+    final a = await lab(FakeLlm(ready: false));
+    final live = a.addRun(50, data);
+    final b = await lab(FakeLlm(ready: false));
+    final replayed = await b.replay(Recording(.5, .04, data), speed: double.infinity);
+    expect(replayed.g!.value, live.g!.value);
+    expect(b.isReplay, isTrue);
+    expect(a.isReplay, isFalse);
+  });
+
+  test('a replay is labelled in the audit log and the saved title, even after a live run', () async {
+    final d = await Directory.systemTemp.createTemp();
+    final c = LabController(Native(), FakeLlm(ready: false), SilentVoice(), SessionStore(() async => d))..lang = 'en';
+    await c.ask('pendulum');
+    final r1 = await c.replay(Recording(.25, .04, syntheticSwing(lengthM: .25, ampDeg: 7)), speed: double.infinity);
+    await c.report(r1);
+    expect(c.ledger.events.any((e) => e.detail.contains('REPLAY') && e.detail.contains('measure_pendulum')), isTrue);
+    await c.report(c.addRun(100, syntheticSwing(lengthM: 1, ampDeg: 5))); // live, same session
+    expect(c.isReplay, isTrue);
+    expect((await c.store.list()).single.title, endsWith('(REPLAY)'));
+  });
+
+  test('a new experiment is not a replay', () async {
+    final c = await lab(FakeLlm(ready: false));
+    await c.replay(Recording(.25, .04, syntheticSwing(lengthM: .25, ampDeg: 7)), speed: double.infinity);
+    c.start(Experiment.pendulum);
+    expect(c.isReplay, isFalse);
   });
 }

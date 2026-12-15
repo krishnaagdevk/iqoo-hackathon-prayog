@@ -10,6 +10,8 @@ import 'package:prayog/app/session_store.dart';
 import 'package:prayog/agent/lab_machine.dart';
 import 'package:prayog/ui/run_screen.dart';
 
+import 'package:prayog/app/recording.dart';
+import '../support/synthetic.dart';
 import '../support/fake_native.dart';
 import '../support/fakes.dart';
 
@@ -150,5 +152,30 @@ void main() {
     expect(lab.wantsRun, isTrue);
     expect(find.byKey(const Key('preview')), findsOneWidget);
     expect(find.text(tr('repeatRun', 'en')), findsOneWidget);
+  });
+
+  testWidgets('replay is labelled, needs no camera, and gives a result', (tester) async {
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    native = FakeNative();
+    voice = FakeVoice();
+    lab = LabController(native, FakeLlm(ready: false), voice, SessionStore(() async => Directory.systemTemp))
+      ..lang = 'en'
+      ..start(Experiment.pendulum);
+    final rec = Recording(.25, .04, syntheticSwing(lengthM: .25, ampDeg: 7));
+    await tester.pumpWidget(
+      MaterialApp(home: RunScreen(lab, replay: [rec], replaySpeed: double.infinity)),
+    );
+    await tester.pump();
+    expect(find.text(tr('replayBanner', 'en')), findsOneWidget);
+    expect(native.calls, isEmpty);
+    expect(startEnabled(tester), isTrue);
+    await tester.tap(find.byType(FilledButton));
+    await tick(tester);
+    await tick(tester);
+    expect(lab.runs.single.ok, isTrue);
+    expect(find.text(tr('replayBanner', 'en')), findsOneWidget);
+    expect(native.calls, isEmpty);
   });
 }
