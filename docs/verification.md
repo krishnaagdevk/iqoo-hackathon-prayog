@@ -90,7 +90,7 @@ Use a small ceramic magnet and keep it 5 cm or more from the phone and away from
 
 ## Part 8: Replay (needs recordings first)
 
-The "Save replay" button exists only in a debug build. Record the 10 real runs with `flutter run --dart-define-from-file=.env`, then:
+In any build, finish a run and then **long-press the clipboard icon** on the pendulum screen: it saves that run as a recording (also for bad runs, which belong in `test/replays/rejected/`). Do this for the 10 real runs, then:
 1. `MSYS_NO_PATHCONV=1 adb pull /sdcard/Android/data/com.prayog.lab/files/ test/replays/`
 2. Move the JSON files straight into `test/replays/` (a truly bad run goes into `test/replays/rejected/`).
 3. Copy one 25 cm and one 100 cm good run to `assets/replay/pendulum_25.json` and `pendulum_100.json`.

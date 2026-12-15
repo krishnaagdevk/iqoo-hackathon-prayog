@@ -724,12 +724,14 @@ class LabController extends ChangeNotifier {
     await explainAndSave(tr('recordTitleMagnet', lang), session);
   }
 
-  /// Debug only: keep a real run for the replay tests.
-  Future<void> saveReplay(Directory dir, double lengthCm) async {
-    await File(
+  /// Keeps the last run as a recording for the replay tests and the replay button.
+  Future<String> saveReplay(Directory dir, double lengthCm) async {
+    final file = File(
       '${dir.path}/replay-${DateTime.now().millisecondsSinceEpoch}.json',
-    ).writeAsString(
+    );
+    await file.writeAsString(
       jsonEncode(Recording(lengthCm / 100, ballCm / 100, samples).toJson()),
     );
+    return file.path.split(RegExp(r'[\\/]')).last;
   }
 }

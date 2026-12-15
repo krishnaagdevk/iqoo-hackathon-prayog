@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -24,12 +25,14 @@ class RunScreen extends StatefulWidget {
     this.preview,
     this.replay,
     this.replaySpeed = 1,
+    this.recordingsDir,
   });
   final LabController lab;
   final bool eyesFree;
   final Widget? preview; // tests pass a placeholder
   final List<Recording>? replay; // recorded runs to play instead of the camera
   final double replaySpeed; // 1 = real time
+  final Future<Directory> Function()? recordingsDir; // tests pass a temp folder
   @override
   State<RunScreen> createState() => _RunScreenState();
 }
@@ -52,6 +55,18 @@ class _RunScreenState extends State<RunScreen> {
   void initState() {
     super.initState();
     _open();
+  }
+
+  /// Long-press on the audit icon: keep the last run as a recording (works in release builds too).
+  Future<void> _saveRecording() async {
+    final run = _last;
+    if (_measuring || run == null || lab.samples.isEmpty) {
+      await lab.say(tr('recordingNone', lab.lang), record: false);
+      return;
+    }
+    final dir = await (widget.recordingsDir ?? () async => (await getExternalStorageDirectory())!)();
+    final name = await lab.saveReplay(dir, run.lengthM * 100);
+    await lab.say('${tr('recordingSaved', lab.lang)} $name', record: false);
   }
 
   Future<void> _calibrate() async {
@@ -232,13 +247,27 @@ class _RunScreenState extends State<RunScreen> {
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               onPressed: _measuring ? null : _calibrate,
             ),
-          IconButton(
-            tooltip: tr('auditTip', lab.lang),
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            icon: const Icon(Icons.fact_check),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => AuditScreen(lab)),
+          // A tap opens the audit log; a long press keeps the last run as a recording.
+          Tooltip(
+            message: tr('auditTip', lab.lang),
+            triggerMode: TooltipTriggerMode.manual,
+            child: Semantics(
+              button: true,
+              label: tr('auditTip', lab.lang),
+              excludeSemantics: true,
+              child: InkResponse(
+                radius: 24,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => AuditScreen(lab)),
+                ),
+                onLongPress: _saveRecording,
+                child: const SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Icon(Icons.fact_check),
+                ),
+              ),
             ),
           ),
         ],

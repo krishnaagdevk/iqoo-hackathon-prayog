@@ -37,7 +37,8 @@ eyes-free and heat as unproven.
 ## Privacy
 
 Question text and the measured numbers are sent to Google Gemini when online. Camera images and voice recognition
-stay on the phone (speech recognition is requested on-device).
+stay on the phone (speech recognition is requested on-device). If the offline voice pack is missing, the app offers to
+download it; online voice (Google hears the audio) is used only if the person taps that choice, and the screen says so.
 
 ## Licences and prior art
 

@@ -23,6 +23,11 @@ const _t = <String, List<String>>{
     "I can't find a clear coloured ball in the middle. Hold the ball in front of the camera on a plain background.",
     'बीच में साफ़ रंग की गेंद नहीं दिख रही। गेंद को सादी पृष्ठभूमि पर कैमरे के सामने रखें।',
   ],
+  'recordingSaved': ['Recording saved:', 'रिकॉर्डिंग सहेजी:'],
+  'recordingNone': [
+    'Nothing to save yet. Finish a run first.',
+    'अभी सहेजने को कुछ नहीं है। पहले एक माप पूरा करें।',
+  ],
   'ai_badKey': [
     'The AI key was refused. Check LLM_API_KEY in the .env file.',
     'AI की कुंजी स्वीकार नहीं हुई। .env फ़ाइल में LLM_API_KEY जाँचें।',
