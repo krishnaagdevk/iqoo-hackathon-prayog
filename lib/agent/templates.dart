@@ -160,8 +160,8 @@ const _t = <String, List<String>>{
     'माइक्रोफ़ोन की अनुमति बंद है। फ़ोन की सेटिंग में Prayog को अनुमति दें, या अपना सवाल लिखें।',
   ],
   'voice_noLanguagePack': [
-    'The offline voice pack for this language is missing. Download it in the phone Settings under Google, Offline speech recognition, or type your question.',
-    'इस भाषा का ऑफ़लाइन आवाज़ पैक नहीं है। फ़ोन की सेटिंग में Google, ऑफ़लाइन स्पीच रिकग्निशन से उसे डाउनलोड करें, या अपना सवाल लिखें।',
+    'The offline voice pack for this language is missing. Download it below, or type your question.',
+    'इस भाषा का ऑफ़लाइन आवाज़ पैक नहीं है। नीचे से डाउनलोड करें, या अपना सवाल लिखें।',
   ],
   'voice_notAvailable': [
     'Voice input is not available on this phone. Type your question.',
@@ -170,6 +170,25 @@ const _t = <String, List<String>>{
   'voice_failed': [
     'Voice input stopped working. Try again, or type your question.',
     'आवाज़ से इनपुट रुक गया। फिर कोशिश करें, या अपना सवाल लिखें।',
+  ],
+  'voiceDownload': ['Download offline voice', 'ऑफ़लाइन आवाज़ पैक डाउनलोड करें'],
+  'voiceOnlineBtn': [
+    'Use online voice (Google hears the audio)',
+    'ऑनलाइन आवाज़ इस्तेमाल करें (Google आपकी आवाज़ सुनेगा)',
+  ],
+  'voiceDownloading': ['Downloading the voice pack...', 'आवाज़ पैक डाउनलोड हो रहा है...'],
+  'voicePackReady': ['Voice pack ready. Tap the microphone.', 'आवाज़ पैक तैयार है। माइक्रोफ़ोन दबाएँ।'],
+  'voicePackScheduled': [
+    'Android will finish downloading the voice pack soon. Try again in a minute.',
+    'Android जल्द ही आवाज़ पैक डाउनलोड कर लेगा। एक मिनट बाद फिर कोशिश करें।',
+  ],
+  'voicePackFailed': [
+    'The voice pack could not be downloaded. Check the internet, or type your question.',
+    'आवाज़ पैक डाउनलोड नहीं हो सका। इंटरनेट जाँचें, या अपना सवाल लिखें।',
+  ],
+  'voiceOnlineNotice': [
+    'Online voice is on: Google hears the audio of your questions.',
+    'ऑनलाइन आवाज़ चालू है: Google आपके सवालों की आवाज़ सुनता है।',
   ],
   'labelAi': ['AI', 'AI'],
   'labelMeasured': ['Measured', 'मापा हुआ'],

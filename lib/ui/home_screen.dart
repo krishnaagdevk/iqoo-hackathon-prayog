@@ -7,6 +7,7 @@ import '../agent/templates.dart';
 import '../app/lab_controller.dart';
 import '../app/recording.dart';
 import '../app/session_store.dart';
+import '../device/voice.dart';
 import 'magnet_screen.dart';
 import 'run_screen.dart';
 
@@ -139,6 +140,34 @@ class _HomeScreenState extends State<HomeScreen> {
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
           ],
+          if (lab.voiceProblem == VoiceProblem.noLanguagePack &&
+              !lab.listening)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (lab.downloadingVoice) ...[
+                      const LinearProgressIndicator(),
+                      Text(tr('voiceDownloading', lab.lang)),
+                    ] else ...[
+                      FilledButton(
+                        onPressed: lab.downloadVoicePack,
+                        child: Text(tr('voiceDownload', lab.lang)),
+                      ),
+                      OutlinedButton(
+                        onPressed: () {
+                          lab.useOnlineVoice();
+                          _listen();
+                        },
+                        child: Text(tr('voiceOnlineBtn', lab.lang)),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
           const SizedBox(height: 8),
           TextField(
             controller: _question,
@@ -186,6 +215,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ? aiOnline(lab.llm.name, lab.lang)
                 : tr('ai_${lab.aiProblem!.name}', lab.lang),
           ),
+          if (lab.voiceOnline) Text(tr('voiceOnlineNotice', lab.lang)),
           Text(
             tr('aiNotice', lab.lang),
             style: Theme.of(context).textTheme.bodySmall,

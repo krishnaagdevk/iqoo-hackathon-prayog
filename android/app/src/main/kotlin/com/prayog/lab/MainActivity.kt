@@ -57,6 +57,8 @@ class MainActivity : FlutterFragmentActivity() {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     result.success(null)
                 }
+                "voicePack" -> VoicePack.check(this, call.argument<String>("tag") ?: "hi-IN", result)
+                "downloadVoicePack" -> VoicePack.download(this, call.argument<String>("tag") ?: "hi-IN", result)
                 "dim" -> { setBrightness(call.argument<Boolean>("on") == true); result.success(null) }
                 "calibrateColour" -> { tracker.calibrateColour(); result.success(null) }
                 "rawField" -> result.success(field.isRaw)

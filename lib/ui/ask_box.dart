@@ -21,9 +21,9 @@ class _AskBoxState extends State<AskBox> {
   }
 
   Future<void> _listen() async {
-    final q = await lab.voice.listen(lang: lab.lang);
-    if (!mounted) return;
-    q == null ? await lab.say(tr('notHeard', lab.lang)) : await _send(q);
+    final q = await lab.hear();
+    if (!mounted || q == null) return;
+    await _send(q);
   }
 
   @override

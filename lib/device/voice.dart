@@ -28,7 +28,7 @@ class Voice {
   /// The raw error text from Android, for the audit log.
   String lastError = '';
 
-  static String _locale(String lang) => lang == 'hi' ? 'hi-IN' : 'en-IN';
+  static String locale(String lang) => lang == 'hi' ? 'hi-IN' : 'en-IN';
 
   static VoiceProblem problemFor(String error) {
     if (error.contains('permission')) return VoiceProblem.noPermission;
@@ -72,9 +72,11 @@ class Voice {
   }
 
   /// Listens until the person stops talking or [finish] is called. [onPartial] gets the words so far.
+  /// [online] lets Google's servers hear the audio; the default keeps it on the phone.
   Future<String?> listen({
     required String lang,
     void Function(String)? onPartial,
+    bool online = false,
   }) async {
     await stop();
     lastProblem = null;
@@ -95,8 +97,8 @@ class Voice {
           if (r.finalResult) _finish();
         },
         listenOptions: SpeechListenOptions(
-          onDevice: true,
-          localeId: _locale(lang),
+          onDevice: !online,
+          localeId: locale(lang),
           listenFor: const Duration(seconds: 10),
           pauseFor: const Duration(seconds: 3),
         ),
@@ -128,7 +130,7 @@ class Voice {
   Future<void> speak(String text, {required String lang}) async {
     try {
       await _tts.awaitSpeakCompletion(true);
-      await _tts.setLanguage(_locale(lang));
+      await _tts.setLanguage(locale(lang));
       await _tts.speak(text).timeout(const Duration(seconds: 20));
     } catch (_) {}
   }

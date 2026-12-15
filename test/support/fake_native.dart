@@ -13,6 +13,15 @@ class FakeNative extends Native {
   final dims = <bool>[];
   @override
   Future<void> dim(bool on) async => dims.add(on);
+  String packStatus = 'missing', downloadResult = 'done';
+  final downloads = <String>[];
+  @override
+  Future<String> voicePack(String tag) async => packStatus;
+  @override
+  Future<String> downloadVoicePack(String tag) async {
+    downloads.add(tag);
+    return downloadResult;
+  }
 
   @override
   Stream<Frame> bob() => bobs.stream;
@@ -53,11 +62,14 @@ class FakeVoice extends Voice {
   List<String> partials = []; // words shown while listening
   Completer<void>? listenGate; // holds listen() open until completed
   int finishes = 0;
+  bool? lastOnline;
   @override
   Future<String?> listen({
     required String lang,
     void Function(String)? onPartial,
+    bool online = false,
   }) async {
+    lastOnline = online;
     lastProblem = problem;
     for (final p in partials) {
       onPartial?.call(p);

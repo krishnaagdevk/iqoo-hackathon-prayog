@@ -49,6 +49,8 @@ class LabController extends ChangeNotifier {
   bool listening = false; // the microphone is open
   String heard = ''; // the words heard so far while listening
   VoiceProblem? voiceProblem; // why the last listen gave nothing
+  bool voiceOnline = false; // the person let Google hear the audio
+  bool downloadingVoice = false;
   String caption = ''; // the last thing said, saved or not
   String lastResult = ''; // the last result sentence, for saying it again
   int _speaking = 0;
@@ -160,6 +162,7 @@ class LabController extends ChangeNotifier {
     try {
       said = await voice.listen(
         lang: lang,
+        online: voiceOnline,
         onPartial: (t) {
           heard = t;
           notifyListeners();
@@ -178,6 +181,37 @@ class LabController extends ChangeNotifier {
       record: false,
     );
     return null;
+  }
+
+  /// Fetches the offline speech pack for the current language.
+  Future<void> downloadVoicePack() async {
+    downloadingVoice = true;
+    notifyListeners();
+    String r;
+    try {
+      r = await native.downloadVoicePack(Voice.locale(lang));
+    } catch (_) {
+      r = 'failed';
+    }
+    downloadingVoice = false;
+    _log('check', 'voice pack download: $r');
+    if (r == 'done') voiceProblem = null;
+    await say(
+      tr(switch (r) {
+        'done' => 'voicePackReady',
+        'scheduled' => 'voicePackScheduled',
+        _ => 'voicePackFailed',
+      }, lang),
+      record: false,
+    );
+  }
+
+  /// The person chose to let Google hear the audio. Used for this session only.
+  void useOnlineVoice() {
+    voiceOnline = true;
+    voiceProblem = null;
+    _log('check', 'online voice chosen');
+    notifyListeners();
   }
 
   /// Second tap on the microphone: stop and use what was heard.

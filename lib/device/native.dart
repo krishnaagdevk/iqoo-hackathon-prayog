@@ -35,6 +35,16 @@ class Native {
   Future<void> startRun({required bool eyesFree}) =>
       _device.invokeMethod('startRun', {'eyesFree': eyesFree});
   Future<void> stopRun() => _device.invokeMethod('stopRun');
+  /// 'installed', 'missing', 'unsupported' or 'unknown' for a locale such as hi-IN.
+  Future<String> voicePack(String tag) async =>
+      await _device.invokeMethod<String>('voicePack', {'tag': tag}) ??
+      'unknown';
+
+  /// 'done', 'scheduled', 'failed' or 'unsupported'. Can take a minute.
+  Future<String> downloadVoicePack(String tag) async =>
+      await _device.invokeMethod<String>('downloadVoicePack', {'tag': tag}) ??
+      'failed';
+
   Future<void> dim(bool on) => _device.invokeMethod('dim', {'on': on});
   Future<void> calibrateColour() => _device.invokeMethod('calibrateColour');
   Future<bool> rawField() async =>
