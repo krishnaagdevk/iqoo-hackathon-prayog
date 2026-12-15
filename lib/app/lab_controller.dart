@@ -40,6 +40,9 @@ class LabController extends ChangeNotifier {
   final saidAi = <bool>[]; // parallel to [said]: written by the AI path
   bool _quiet = false; // set by stopTalking
   bool answering = false;
+  bool listening = false; // the microphone is open
+  String heard = ''; // the words heard so far while listening
+  VoiceProblem? voiceProblem; // why the last listen gave nothing
   String caption = ''; // the last thing said, saved or not
   String lastResult = ''; // the last result sentence, for saying it again
   int _speaking = 0;
@@ -115,6 +118,37 @@ class LabController extends ChangeNotifier {
       _speaking--;
     }
   }
+
+  /// Opens the microphone. Returns what was said, or null after saying why nothing came.
+  Future<String?> hear() async {
+    if (listening) return null;
+    listening = true;
+    heard = '';
+    voiceProblem = null;
+    notifyListeners();
+    String? said;
+    try {
+      said = await voice.listen(
+        lang: lang,
+        onPartial: (t) {
+          heard = t;
+          notifyListeners();
+        },
+      );
+    } finally {
+      listening = false;
+      notifyListeners();
+    }
+    if (said != null && said.trim().isNotEmpty) return said;
+    final why = voice.lastProblem ?? VoiceProblem.noSpeech;
+    voiceProblem = why;
+    _log('check', 'voice: ${why.name} ${voice.lastError}'.trim());
+    await say(tr(why == VoiceProblem.noSpeech ? 'notHeard' : 'voice_${why.name}', lang), record: false);
+    return null;
+  }
+
+  /// Second tap on the microphone: stop and use what was heard.
+  Future<void> stopListening() => voice.finish();
 
   /// Leaving a screen: stop speaking and drop any AI sentences still coming.
   void stopTalking() {

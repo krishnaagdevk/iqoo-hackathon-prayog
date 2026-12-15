@@ -138,6 +138,24 @@ const _t = <String, List<String>>{
   'testAllowed': ['TEST: allowed', 'जाँच: अनुमत'],
   'testBlocked': ['TEST: blocked', 'जाँच: रोका गया'],
   'measuredNumbers': ['Measured numbers', 'मापी संख्याएँ'],
+  'listening': ['Listening... speak now', 'सुन रहा हूँ... अब बोलिए'],
+  'tapToStop': ['Tap to stop', 'रोकने के लिए दबाएँ'],
+  'voice_noPermission': [
+    'Microphone permission is off. Allow it for Prayog in the phone Settings, or type your question.',
+    'माइक्रोफ़ोन की अनुमति बंद है। फ़ोन की सेटिंग में Prayog को अनुमति दें, या अपना सवाल लिखें।',
+  ],
+  'voice_noLanguagePack': [
+    'The offline voice pack for this language is missing. Download it in the phone Settings under Google, Offline speech recognition, or type your question.',
+    'इस भाषा का ऑफ़लाइन आवाज़ पैक नहीं है। फ़ोन की सेटिंग में Google, ऑफ़लाइन स्पीच रिकग्निशन से उसे डाउनलोड करें, या अपना सवाल लिखें।',
+  ],
+  'voice_notAvailable': [
+    'Voice input is not available on this phone. Type your question.',
+    'इस फ़ोन पर आवाज़ से इनपुट उपलब्ध नहीं है। अपना सवाल लिखें।',
+  ],
+  'voice_failed': [
+    'Voice input stopped working. Try again, or type your question.',
+    'आवाज़ से इनपुट रुक गया। फिर कोशिश करें, या अपना सवाल लिखें।',
+  ],
   'labelAi': ['AI', 'AI'],
   'labelMeasured': ['Measured', 'मापा हुआ'],
   'askHint': ['Ask about this result', 'इस नतीजे के बारे में पूछें'],

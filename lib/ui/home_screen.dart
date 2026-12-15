@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../agent/lab_machine.dart';
@@ -46,9 +47,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _listen() async {
-    final q = await lab.voice.listen(lang: lab.lang);
-    if (!mounted) return;
-    if (q == null) return lab.say(tr('notHeard', lab.lang), record: false);
+    if (lab.listening) return lab.stopListening();
+    HapticFeedback.mediumImpact(); // a buzz when the microphone opens
+    final q = await lab.hear();
+    if (!mounted || q == null) return;
     _question.text = q;
     await _ask(q);
   }
@@ -86,14 +88,35 @@ class _HomeScreenState extends State<HomeScreen> {
           Text(tr('purpose', lab.lang), style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 12),
           Center(
-            child: IconButton.filled(
-              iconSize: 64,
-              constraints: const BoxConstraints(minWidth: 96, minHeight: 96),
-              tooltip: tr('askVoice', lab.lang),
-              onPressed: lab.busy ? null : _listen,
-              icon: const Icon(Icons.mic),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                if (lab.listening) const SizedBox(width: 120, height: 120, child: CircularProgressIndicator(strokeWidth: 6)),
+                IconButton.filled(
+                  iconSize: 64,
+                  constraints: const BoxConstraints(minWidth: 96, minHeight: 96),
+                  style: lab.listening
+                      ? IconButton.styleFrom(
+                          backgroundColor: Theme.of(context).colorScheme.error,
+                          foregroundColor: Colors.black,
+                        )
+                      : null,
+                  tooltip: tr(lab.listening ? 'tapToStop' : 'askVoice', lab.lang),
+                  onPressed: lab.busy ? null : _listen,
+                  icon: Icon(lab.listening ? Icons.stop : Icons.mic),
+                ),
+              ],
             ),
           ),
+          if (lab.listening) ...[
+            Text(
+              tr('listening', lab.lang),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            if (lab.heard.isNotEmpty)
+              Text(lab.heard, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
+          ],
           const SizedBox(height: 8),
           TextField(
             controller: _question,

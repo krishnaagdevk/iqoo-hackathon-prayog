@@ -44,8 +44,25 @@ class FakeVoice extends Voice {
   Completer<void>? gate;
   int stops = 0;
   String? heard; // what listen() returns; null means nothing was heard
+  VoiceProblem? problem; // why, when nothing was heard
+  List<String> partials = []; // words shown while listening
+  Completer<void>? listenGate; // holds listen() open until completed
+  int finishes = 0;
   @override
-  Future<String?> listen({required String lang}) async => heard;
+  Future<String?> listen({required String lang, void Function(String)? onPartial}) async {
+    lastProblem = problem;
+    for (final p in partials) {
+      onPartial?.call(p);
+    }
+    await listenGate?.future;
+    return heard;
+  }
+
+  @override
+  Future<void> finish() async {
+    finishes++;
+    if (listenGate?.isCompleted == false) listenGate!.complete();
+  }
   @override
   Future<void> speak(String text, {required String lang}) async {
     spoken.add(text);
