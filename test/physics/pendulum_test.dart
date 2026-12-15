@@ -6,7 +6,13 @@ import 'package:prayog/physics/types.dart';
 
 import '../support/synthetic.dart';
 
-RunResult run(double l, double amp, {int cycles = 12, double noise = .5, double? entered}) => analysePendulum(
+RunResult run(
+  double l,
+  double amp, {
+  int cycles = 12,
+  double noise = .5,
+  double? entered,
+}) => analysePendulum(
   'r',
   syntheticSwing(lengthM: l, ampDeg: amp, cycles: cycles, noisePx: noise),
   lengthM: entered ?? l,
@@ -27,7 +33,10 @@ void main() {
     );
     expect(g.sigma, closeTo(.0416, .001));
   });
-  test('angle with 1 px noise', () => expect(run(.5, 8, noise: 1).angleDeg, closeTo(8, .5)));
+  test(
+    'angle with 1 px noise',
+    () => expect(run(.5, 8, noise: 1).angleDeg, closeTo(8, .5)),
+  );
   test('wide swing, short run', () {
     expect(run(.5, 14).issues, contains(SetupIssue.swingTooWide));
     expect(run(.5, 8).ok, isTrue);
@@ -35,7 +44,8 @@ void main() {
   });
   test('bob hidden for 0.7 s', () {
     final s = [
-      for (final p in syntheticSwing(lengthM: .5, ampDeg: 8)) p.t > 5 && p.t < 5.7 ? Sample(p.t, 0, 0, 0, 0) : p,
+      for (final p in syntheticSwing(lengthM: .5, ampDeg: 8))
+        p.t > 5 && p.t < 5.7 ? Sample(p.t, 0, 0, 0, 0) : p,
     ];
     final r = analysePendulum('r', s, lengthM: .5);
     expect(r.issues, contains(SetupIssue.bobLost));
@@ -54,12 +64,24 @@ void main() {
     expect(r.g, isNull);
   });
   test('setup checks', () {
-    expect(checkPendulumSetup(bobVisible: true, bobLuma: 150, tiltDeg: 0, bobXNorm: 0), isEmpty);
-    expect(checkPendulumSetup(bobVisible: true, bobLuma: 50, tiltDeg: 3, bobXNorm: .4), [
-      SetupIssue.tooDark,
-      SetupIssue.phoneTilted,
-      SetupIssue.offCentre,
-    ]);
+    expect(
+      checkPendulumSetup(
+        bobVisible: true,
+        bobLuma: 150,
+        tiltDeg: 0,
+        bobXNorm: 0,
+      ),
+      isEmpty,
+    );
+    expect(
+      checkPendulumSetup(
+        bobVisible: true,
+        bobLuma: 50,
+        tiltDeg: 3,
+        bobXNorm: .4,
+      ),
+      [SetupIssue.tooDark, SetupIssue.phoneTilted, SetupIssue.offCentre],
+    );
   });
   test('power law and field', () {
     expect(

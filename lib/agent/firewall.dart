@@ -101,9 +101,29 @@ const _units = <String, String>{
 
 // After a bare 1 to 4, these make it a count rather than a measurement.
 const _counted = {
-  'length', 'lengths', 'string', 'strings', 'run', 'runs', 'experiment', 'experiments', 'distance', 'distances',
-  'reading', 'readings', 'measurement', 'measurements',
-  'लंबाई', 'लंबाइयाँ', 'डोरी', 'डोरियाँ', 'डोरियों', 'माप', 'प्रयोग', 'दूरी', 'दूरियाँ',
+  'length',
+  'lengths',
+  'string',
+  'strings',
+  'run',
+  'runs',
+  'experiment',
+  'experiments',
+  'distance',
+  'distances',
+  'reading',
+  'readings',
+  'measurement',
+  'measurements',
+  'लंबाई',
+  'लंबाइयाँ',
+  'डोरी',
+  'डोरियाँ',
+  'डोरियों',
+  'माप',
+  'प्रयोग',
+  'दूरी',
+  'दूरियाँ',
 };
 final _nextWord = RegExp(r'\s*([A-Za-z\u0900-\u0963\u0966-\u097F]+)');
 final _lastWord = RegExp(r'([A-Za-z\u0900-\u0963\u0966-\u097F]+)\s*$');
@@ -115,11 +135,16 @@ bool _isCount(String s, RegExpMatch m) {
   return _counted.contains(next) || last == 'run' || last == 'माप';
 }
 
-final _number = RegExp(r'(?<![\d.])(?:(?<=^|[\s(=:])-)?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?');
+final _number = RegExp(
+  r'(?<![\d.])(?:(?<=^|[\s(=:])-)?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?',
+);
 final _letter = RegExp(r'[A-Za-z\u0900-\u0963\u0966-\u097F]'); // not the danda
 
 String _normalise(String s) {
-  var out = s.replaceAllMapped(RegExp('[०-९]'), (m) => '${m[0]!.codeUnitAt(0) - 0x0966}');
+  var out = s.replaceAllMapped(
+    RegExp('[०-९]'),
+    (m) => '${m[0]!.codeUnitAt(0) - 0x0966}',
+  );
   out = out.replaceAll('m/s^2', 'm/s²').replaceAll('m/s2', 'm/s²');
   return out.replaceAllMapped(RegExp(r'''[^\s,.;:!?।()"'\-]+'''), (m) {
     final v = _words[m[0]!.toLowerCase()];
@@ -143,7 +168,9 @@ String? _unitAt(String s, int from) {
 
 bool _close(double n, double value, double tolerance) {
   final diff = (n - value).abs();
-  return value == 0 ? diff == 0 : diff <= tolerance + 1e-12 && diff / value.abs() <= 0.01;
+  return value == 0
+      ? diff == 0
+      : diff <= tolerance + 1e-12 && diff / value.abs() <= 0.01;
 }
 
 /// True only if every number in [sentence] matches a measured value (and unit).
@@ -159,12 +186,22 @@ Verdict checkSentence(String sentence, List<LedgerEntry> ledger) {
     final n = double.parse(text);
     var unit = _unitAt(s, m.end);
     // "a ± b unit": both numbers take the unit.
-    if (unit == null && i + 1 < matches.length && s.substring(m.end, matches[i + 1].start).trim() == '±') {
+    if (unit == null &&
+        i + 1 < matches.length &&
+        s.substring(m.end, matches[i + 1].start).trim() == '±') {
       unit = _unitAt(s, matches[i + 1].end);
     }
-    if (unit == null && n >= 1 && n <= 4 && !text.contains('.') && _isCount(s, m)) continue;
+    if (unit == null &&
+        n >= 1 &&
+        n <= 4 &&
+        !text.contains('.') &&
+        _isCount(s, m)) {
+      continue;
+    }
     final dot = text.indexOf('.');
-    final decimals = dot < 0 ? 0 : text.substring(dot + 1).split(RegExp('[eE]')).first.length;
+    final decimals = dot < 0
+        ? 0
+        : text.substring(dot + 1).split(RegExp('[eE]')).first.length;
     final tolerance = 0.5 * pow(10, -decimals);
     final hits = [
       for (final e in ledger)
@@ -185,7 +222,11 @@ Verdict checkSentence(String sentence, List<LedgerEntry> ledger) {
         if (e.id.endsWith('.l') && e.value == lengths.single) e.source,
     };
     for (final (shown, hits) in found) {
-      if (!hits.any((e) => runs.contains(e.source) || !e.source.startsWith('run'))) bad.add(shown);
+      if (!hits.any(
+        (e) => runs.contains(e.source) || !e.source.startsWith('run'),
+      )) {
+        bad.add(shown);
+      }
     }
   }
   return Verdict(bad.isEmpty, bad);

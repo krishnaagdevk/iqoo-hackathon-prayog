@@ -50,12 +50,21 @@ double lengthShare(double lengthM, PeriodFit fit) {
 /// Assumed ruler error, metres.
 const sigmaLength = 0.002;
 
-RunResult analysePendulum(String id, List<Sample> s, {required double lengthM, double bobDiameterM = 0.04}) {
+RunResult analysePendulum(
+  String id,
+  List<Sample> s, {
+  required double lengthM,
+  double bobDiameterM = 0.04,
+}) {
   final good = [
     for (final p in s)
       if (p.conf >= 0.5) p,
   ];
-  if (good.length < 30) return RunResult(id, lengthM, null, null, null, null, const [SetupIssue.bobNotFound]);
+  if (good.length < 30) {
+    return RunResult(id, lengthM, null, null, null, null, const [
+      SetupIssue.bobNotFound,
+    ]);
+  }
 
   final issues = <SetupIssue>{};
   var gap = max(good.first.t - s.first.t, s.last.t - good.last.t);
@@ -66,7 +75,10 @@ RunResult analysePendulum(String id, List<Sample> s, {required double lengthM, d
 
   final fit = estimatePeriod(good);
   if (fit == null) {
-    return RunResult(id, lengthM, null, null, null, null, [...issues, SetupIssue.tooFewPeriods]);
+    return RunResult(id, lengthM, null, null, null, null, [
+      ...issues,
+      SetupIssue.tooFewPeriods,
+    ]);
   }
   if (fit.rmsPx > 0.1 * fit.amplitudePx) issues.add(SetupIssue.bobLost);
   if (fit.cycles < 10) issues.add(SetupIssue.tooFewPeriods);
@@ -81,7 +93,13 @@ RunResult analysePendulum(String id, List<Sample> s, {required double lengthM, d
   final angleDeg = angle * 180 / pi;
   if (angleDeg > 10) issues.add(SetupIssue.swingTooWide);
 
-  final g = gravity(lengthM: lengthM, sigmaLengthM: sigmaLength, fit: fit, angleRad: angle, bobDiameterM: bobDiameterM);
+  final g = gravity(
+    lengthM: lengthM,
+    sigmaLengthM: sigmaLength,
+    fit: fit,
+    angleRad: angle,
+    bobDiameterM: bobDiameterM,
+  );
   if (g.value < 8.8 || g.value > 10.8) issues.add(SetupIssue.lengthLooksWrong);
 
   // A run with any problem reports no g, so there is no number to quote.

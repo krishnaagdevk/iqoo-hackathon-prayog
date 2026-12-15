@@ -24,7 +24,9 @@ class _AuditScreenState extends State<AuditScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           TextField(
-            decoration: InputDecoration(labelText: tr('firewallHint', lab.lang)),
+            decoration: InputDecoration(
+              labelText: tr('firewallHint', lab.lang),
+            ),
             onSubmitted: (s) {
               final v = checkSentence(s, ledger.entries);
               setState(
@@ -37,16 +39,23 @@ class _AuditScreenState extends State<AuditScreen> {
           Text(_verdict, style: Theme.of(context).textTheme.titleMedium),
           const Divider(),
           Text(tr('measuredNumbers', lab.lang)),
-          for (final e in ledger.entries) Text('${e.source}  ${e.label} = ${e.value.toStringAsFixed(3)} ${e.unit}'),
+          for (final e in ledger.entries)
+            Text(
+              '${e.source}  ${e.label} = ${e.value.toStringAsFixed(3)} ${e.unit}',
+            ),
           const Divider(),
           for (final e in ledger.events)
             ListTile(
               dense: true,
               title: Text(
                 e.detail,
-                style: e.kind == 'blocked' ? const TextStyle(decoration: TextDecoration.lineThrough) : null,
+                style: e.kind == 'blocked'
+                    ? const TextStyle(decoration: TextDecoration.lineThrough)
+                    : null,
               ),
-              subtitle: Text('${e.at.toIso8601String().substring(11, 19)}  ${e.kind}  #${e.resultHash}'),
+              subtitle: Text(
+                '${e.at.toIso8601String().substring(11, 19)}  ${e.kind}  #${e.resultHash}',
+              ),
             ),
         ],
       ),

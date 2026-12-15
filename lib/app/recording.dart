@@ -42,7 +42,12 @@ Future<List<Recording>> loadRecordings([AssetBundle? bundle]) async {
       for (final a in (await AssetManifest.loadFromAssetBundle(b)).listAssets())
         if (a.startsWith('assets/replay/') && a.endsWith('.json')) a,
     ]..sort();
-    return [for (final n in names) Recording.fromJson(jsonDecode(await b.loadString(n)) as Map<String, dynamic>)];
+    return [
+      for (final n in names)
+        Recording.fromJson(
+          jsonDecode(await b.loadString(n)) as Map<String, dynamic>,
+        ),
+    ];
   } catch (_) {
     return [];
   }

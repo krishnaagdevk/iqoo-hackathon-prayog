@@ -7,7 +7,13 @@ class Sample {
 }
 
 class PeriodFit {
-  const PeriodFit(this.period, this.sigma, this.amplitudePx, this.rmsPx, this.cycles);
+  const PeriodFit(
+    this.period,
+    this.sigma,
+    this.amplitudePx,
+    this.rmsPx,
+    this.cycles,
+  );
   final double period, sigma, amplitudePx, rmsPx;
   final int cycles;
 }
@@ -19,7 +25,15 @@ class Measured {
 }
 
 class RunResult {
-  const RunResult(this.id, this.lengthM, this.fit, this.angleDeg, this.period, this.g, this.issues);
+  const RunResult(
+    this.id,
+    this.lengthM,
+    this.fit,
+    this.angleDeg,
+    this.period,
+    this.g,
+    this.issues,
+  );
   final String id;
   final double lengthM;
   final PeriodFit? fit;

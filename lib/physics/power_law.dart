@@ -10,9 +10,11 @@ LawFit fitPowerLaw(List<({double x, double y})> pts) {
   if (pts.length < 2 || pts.any((p) => p.x <= 0 || p.y <= 0)) {
     throw ArgumentError('need at least two positive points');
   }
-  final lx = [for (final p in pts) log(p.x)], ly = [for (final p in pts) log(p.y)];
+  final lx = [for (final p in pts) log(p.x)],
+      ly = [for (final p in pts) log(p.y)];
   final n = pts.length;
-  final mx = lx.reduce((a, b) => a + b) / n, my = ly.reduce((a, b) => a + b) / n;
+  final mx = lx.reduce((a, b) => a + b) / n,
+      my = ly.reduce((a, b) => a + b) / n;
   var sxx = 0.0, sxy = 0.0;
   for (var i = 0; i < n; i++) {
     sxx += (lx[i] - mx) * (lx[i] - mx);

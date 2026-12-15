@@ -15,35 +15,47 @@ import '../support/fake_native.dart';
 import '../support/fakes.dart';
 
 void main() {
+  voiceErrors();
   late FakeVoice voice;
   late LabController lab;
 
   Future<void> open(WidgetTester tester, {String lang = 'hi'}) async {
     voice = FakeVoice();
-    lab = LabController(FakeNative(), FakeLlm(ready: false), voice, SessionStore(() async => Directory.systemTemp))
-      ..lang = lang;
-    await tester.pumpWidget(MaterialApp(theme: prayogTheme(), home: HomeScreen(lab)));
+    lab = LabController(
+      FakeNative(),
+      FakeLlm(ready: false),
+      voice,
+      SessionStore(() async => Directory.systemTemp),
+    )..lang = lang;
+    await tester.pumpWidget(
+      MaterialApp(theme: prayogTheme(), home: HomeScreen(lab)),
+    );
     await tester.pump();
   }
 
   Future<void> tick(WidgetTester tester) async {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 40)),
+    );
     await tester.pump();
   }
 
-  testWidgets('tapping the mic shows that it is listening, with the words so far', (tester) async {
-    await open(tester);
-    voice.listenGate = Completer<void>();
-    voice.partials = ['चुंबक', 'चुंबक दूर ले जाने पर'];
-    await tester.tap(find.byIcon(Icons.mic));
-    await tick(tester);
-    expect(lab.listening, isTrue);
-    expect(find.text(tr('listening', 'hi')), findsOneWidget);
-    expect(find.text('चुंबक दूर ले जाने पर'), findsOneWidget);
-    expect(find.byIcon(Icons.stop), findsOneWidget);
-    voice.listenGate!.complete();
-    await tick(tester);
-  });
+  testWidgets(
+    'tapping the mic shows that it is listening, with the words so far',
+    (tester) async {
+      await open(tester);
+      voice.listenGate = Completer<void>();
+      voice.partials = ['चुंबक', 'चुंबक दूर ले जाने पर'];
+      await tester.tap(find.byIcon(Icons.mic));
+      await tick(tester);
+      expect(lab.listening, isTrue);
+      expect(find.text(tr('listening', 'hi')), findsOneWidget);
+      expect(find.text('चुंबक दूर ले जाने पर'), findsOneWidget);
+      expect(find.byIcon(Icons.stop), findsOneWidget);
+      voice.listenGate!.complete();
+      await tick(tester);
+    },
+  );
 
   testWidgets('tapping again while listening finishes it', (tester) async {
     await open(tester);
@@ -58,7 +70,9 @@ void main() {
     expect(find.text(tr('listening', 'hi')), findsNothing);
   });
 
-  testWidgets('what was heard becomes the question and opens the experiment', (tester) async {
+  testWidgets('what was heard becomes the question and opens the experiment', (
+    tester,
+  ) async {
     await open(tester);
     voice.heard = 'क्या लंबी डोरी से झूला धीमा होता है?';
     await tester.tap(find.byIcon(Icons.mic));
@@ -70,19 +84,25 @@ void main() {
 
   for (final p in VoiceProblem.values) {
     for (final lang in ['hi', 'en']) {
-      testWidgets('a failure "${p.name}" is explained in $lang and the buttons still work', (tester) async {
-        await open(tester, lang: lang);
-        voice.heard = null;
-        voice.problem = p;
-        await tester.tap(find.byIcon(Icons.mic));
-        await tick(tester);
-        final expected = tr(p == VoiceProblem.noSpeech ? 'notHeard' : 'voice_${p.name}', lang);
-        expect(find.text(expected), findsOneWidget);
-        expect(lab.voiceProblem, p);
-        expect(lab.listening, isFalse);
-        expect(find.byIcon(Icons.mic), findsOneWidget);
-        expect(find.text(tr('cardPendulum', lang)), findsOneWidget);
-      });
+      testWidgets(
+        'a failure "${p.name}" is explained in $lang and the buttons still work',
+        (tester) async {
+          await open(tester, lang: lang);
+          voice.heard = null;
+          voice.problem = p;
+          await tester.tap(find.byIcon(Icons.mic));
+          await tick(tester);
+          final expected = tr(
+            p == VoiceProblem.noSpeech ? 'notHeard' : 'voice_${p.name}',
+            lang,
+          );
+          expect(find.text(expected), findsOneWidget);
+          expect(lab.voiceProblem, p);
+          expect(lab.listening, isFalse);
+          expect(find.byIcon(Icons.mic), findsOneWidget);
+          expect(find.text(tr('cardPendulum', lang)), findsOneWidget);
+        },
+      );
     }
   }
 
@@ -91,5 +111,17 @@ void main() {
     await tester.tap(find.byIcon(Icons.mic));
     await tick(tester);
     expect(lab.voiceProblem, VoiceProblem.noSpeech);
+  });
+}
+
+void voiceErrors() {
+  test('Android error names map to the right reason', () {
+    expect(Voice.problemFor('error_language_unavailable'), VoiceProblem.noLanguagePack);
+    expect(Voice.problemFor('error_language_not_supported'), VoiceProblem.noLanguagePack);
+    expect(Voice.problemFor('error_permission'), VoiceProblem.noPermission);
+    expect(Voice.problemFor('error_no_match'), VoiceProblem.noSpeech);
+    expect(Voice.problemFor('error_speech_timeout'), VoiceProblem.noSpeech);
+    expect(Voice.problemFor('error_busy'), VoiceProblem.notAvailable);
+    expect(Voice.problemFor('error_network'), VoiceProblem.failed);
   });
 }

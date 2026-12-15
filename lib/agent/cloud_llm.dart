@@ -13,7 +13,9 @@ class CloudLlm implements Llm {
     while (u.endsWith('/')) {
       u = u.substring(0, u.length - 1);
     }
-    return Uri.parse(u.endsWith('/chat/completions') ? u : '$u/chat/completions');
+    return Uri.parse(
+      u.endsWith('/chat/completions') ? u : '$u/chat/completions',
+    );
   }
 
   @override
@@ -22,7 +24,12 @@ class CloudLlm implements Llm {
   @override
   bool get isReady => key.isNotEmpty && baseUrl.isNotEmpty && model.isNotEmpty;
 
-  Future<HttpClientResponse> _post(HttpClient client, String system, String user, Map<String, dynamic> extra) async {
+  Future<HttpClientResponse> _post(
+    HttpClient client,
+    String system,
+    String user,
+    Map<String, dynamic> extra,
+  ) async {
     if (!isReady) throw const LlmException(LlmProblem.notSetUp);
     final req = await client.postUrl(chatUrl(baseUrl));
     req.headers
@@ -47,41 +54,56 @@ class CloudLlm implements Llm {
     if (res.statusCode == 200) return res;
     final body = await res.transform(utf8.decoder).join();
     final code = res.statusCode;
-    throw LlmException(
-      switch (code) {
-        401 || 403 => LlmProblem.badKey,
-        400 when body.contains('API key') => LlmProblem.badKey,
-        404 => LlmProblem.badModel,
-        429 => LlmProblem.limit,
-        _ => LlmProblem.failed,
-      },
-      'HTTP $code',
-    );
+    throw LlmException(switch (code) {
+      401 || 403 => LlmProblem.badKey,
+      400 when body.contains('API key') => LlmProblem.badKey,
+      404 => LlmProblem.badModel,
+      429 => LlmProblem.limit,
+      _ => LlmProblem.failed,
+    }, 'HTTP $code');
   }
 
   static void _checkNotCut(dynamic choice) {
-    if (choice['finish_reason'] == 'length') throw const LlmException(LlmProblem.failed, 'reply cut off');
+    if (choice['finish_reason'] == 'length') {
+      throw const LlmException(LlmProblem.failed, 'reply cut off');
+    }
   }
 
-  HttpClient _client() => HttpClient()..connectionTimeout = const Duration(seconds: 5);
+  HttpClient _client() =>
+      HttpClient()..connectionTimeout = const Duration(seconds: 5);
 
   @override
-  Future<Map<String, dynamic>> json(String system, String user, Map<String, dynamic> schema) async {
+  Future<Map<String, dynamic>> json(
+    String system,
+    String user,
+    Map<String, dynamic> schema,
+  ) async {
     final client = _client();
     try {
       // Some servers ignore response_format, so the schema is in the prompt as well.
-      final res = await _post(client, '$system\nReply with only a JSON object matching this schema: ${jsonEncode(schema)}', user, {
-        'response_format': {
-          'type': 'json_schema',
-          'json_schema': {'name': 'reply', 'strict': true, 'schema': schema},
+      final res = await _post(
+        client,
+        '$system\nReply with only a JSON object matching this schema: ${jsonEncode(schema)}',
+        user,
+        {
+          'response_format': {
+            'type': 'json_schema',
+            'json_schema': {'name': 'reply', 'strict': true, 'schema': schema},
+          },
         },
-      });
-      final choice = jsonDecode(await res.transform(utf8.decoder).join())['choices'][0];
+      );
+      final choice = jsonDecode(
+        await res.transform(utf8.decoder).join(),
+      )['choices'][0];
       _checkNotCut(choice);
       final text = choice['message']?['content'];
-      if (text is! String || text.isEmpty) throw const LlmException(LlmProblem.failed, 'empty reply');
+      if (text is! String || text.isEmpty) {
+        throw const LlmException(LlmProblem.failed, 'empty reply');
+      }
       final from = text.indexOf('{'), to = text.lastIndexOf('}');
-      if (from < 0 || to < from) throw const LlmException(LlmProblem.failed, 'no JSON in reply');
+      if (from < 0 || to < from) {
+        throw const LlmException(LlmProblem.failed, 'no JSON in reply');
+      }
       return jsonDecode(text.substring(from, to + 1)) as Map<String, dynamic>;
     } finally {
       client.close(force: true);
@@ -93,7 +115,8 @@ class CloudLlm implements Llm {
     final client = _client();
     try {
       final res = await _post(client, system, user, {'stream': true});
-      await for (final line in res.transform(utf8.decoder).transform(const LineSplitter())) {
+      await for (final line
+          in res.transform(utf8.decoder).transform(const LineSplitter())) {
         if (!line.startsWith('data:')) continue;
         final data = line.substring(5).trim();
         if (data == '[DONE]') return;
@@ -104,7 +127,9 @@ class CloudLlm implements Llm {
         _checkNotCut(choices[0]);
       }
     } finally {
-      client.close(force: true); // also stops the request if the listener cancels
+      client.close(
+        force: true,
+      ); // also stops the request if the listener cancels
     }
   }
 }

@@ -38,8 +38,15 @@ PeriodFit? estimatePeriod(List<Sample> s) {
   final f = _fit(t, x, best);
   final rms = sqrt(f.rss / n);
   final duration = t.last - t.first;
-  final sigma = sqrt(6) * rms * best * best / (pi * f.amplitude * duration * sqrt(n));
-  return PeriodFit(best, sigma, f.amplitude, rms, (duration / best + 0.05).floor());
+  final sigma =
+      sqrt(6) * rms * best * best / (pi * f.amplitude * duration * sqrt(n));
+  return PeriodFit(
+    best,
+    sigma,
+    f.amplitude,
+    rms,
+    (duration / best + 0.05).floor(),
+  );
 }
 
 /// Zero-crossing times; hysteresis of 20% of the peak stops noise adding crossings.
@@ -49,7 +56,9 @@ List<double> _crossings(List<double> t, List<double> x, double peak) {
   var side = 0;
   var zeroAt = 0.0;
   for (var i = 1; i < x.length; i++) {
-    if (x[i - 1] * x[i] < 0) zeroAt = t[i - 1] + (t[i] - t[i - 1]) * x[i - 1] / (x[i - 1] - x[i]);
+    if (x[i - 1] * x[i] < 0) {
+      zeroAt = t[i - 1] + (t[i] - t[i - 1]) * x[i - 1] / (x[i - 1] - x[i]);
+    }
     final now = x[i] > h ? 1 : (x[i] < -h ? -1 : 0);
     if (now != 0 && now != side) {
       if (side != 0) out.add(zeroAt);
@@ -73,7 +82,11 @@ int countSwings(List<Sample> s) {
 }
 
 /// Linear least squares of x on cos, sin, 1, t for a fixed period.
-({double rss, double amplitude}) _fit(List<double> t, List<double> x, double period) {
+({double rss, double amplitude}) _fit(
+  List<double> t,
+  List<double> x,
+  double period,
+) {
   final w = 2 * pi / period;
   final m = List.generate(4, (_) => List.filled(5, 0.0));
   final row = List.filled(4, 1.0);
@@ -111,5 +124,8 @@ int countSwings(List<Sample> s) {
   for (var k = 0; k < 4; k++) {
     explained += c[k] * b[k];
   }
-  return (rss: max(0.0, yy - explained), amplitude: sqrt(c[0] * c[0] + c[1] * c[1]));
+  return (
+    rss: max(0.0, yy - explained),
+    amplitude: sqrt(c[0] * c[0] + c[1] * c[1]),
+  );
 }

@@ -15,7 +15,10 @@ ThemeData prayogTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: bg,
-    appBarTheme: const AppBarTheme(backgroundColor: bg, foregroundColor: Colors.white),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: bg,
+      foregroundColor: Colors.white,
+    ),
     cardTheme: const CardThemeData(color: Color(0xFF1B222A)),
     inputDecorationTheme: const InputDecorationTheme(
       labelStyle: TextStyle(color: Color(0xFFC9D1D9)),

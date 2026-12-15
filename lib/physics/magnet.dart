@@ -14,7 +14,10 @@ class MagnetRun {
 
   void setBaseline(List<List<double>> samples) {
     baseline = mean(samples);
-    noise = sqrt(samples.fold(0.0, (a, v) => a + pow(magnetField(v, baseline!), 2)) / samples.length);
+    noise = sqrt(
+      samples.fold(0.0, (a, v) => a + pow(magnetField(v, baseline!), 2)) /
+          samples.length,
+    );
     readings.clear();
   }
 
@@ -31,7 +34,9 @@ class MagnetRun {
 
   /// Null if the baseline moved too much: redo the run.
   LawFit? finish(List<List<double>> endBaseline) {
-    if (readings.length < 4 || magnetField(mean(endBaseline), baseline!) > 2) return null;
+    if (readings.length < 4 || magnetField(mean(endBaseline), baseline!) > 2) {
+      return null;
+    }
     return fitPowerLaw([for (final r in readings) (x: r.cm, y: r.field)]);
   }
 }

@@ -14,13 +14,19 @@ class LlmException implements Exception {
 
 LlmProblem problemOf(Object error) => switch (error) {
   LlmException e => e.problem,
-  SocketException() || HandshakeException() || TimeoutException() => LlmProblem.offline,
+  SocketException() ||
+  HandshakeException() ||
+  TimeoutException() => LlmProblem.offline,
   _ => LlmProblem.failed,
 };
 
 abstract class Llm {
   bool get isReady; // all settings present
   String get name; // shown to the user
-  Future<Map<String, dynamic>> json(String system, String user, Map<String, dynamic> schema);
+  Future<Map<String, dynamic>> json(
+    String system,
+    String user,
+    Map<String, dynamic> schema,
+  );
   Stream<String> text(String system, String user);
 }

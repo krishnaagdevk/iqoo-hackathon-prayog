@@ -25,15 +25,32 @@ void main() {
     clock = DateTime(2026, 12, 16, 10);
     native = FakeNative();
     voice = FakeVoice();
-    lab = LabController(native, FakeLlm(ready: false), voice, SessionStore(() async => Directory.systemTemp), now: () => clock)
-      ..lang = 'en'
-      ..start(Experiment.pendulum);
-    await tester.pumpWidget(MaterialApp(home: RunScreen(lab, eyesFree: true, preview: const SizedBox(key: Key('preview')))));
+    lab =
+        LabController(
+            native,
+            FakeLlm(ready: false),
+            voice,
+            SessionStore(() async => Directory.systemTemp),
+            now: () => clock,
+          )
+          ..lang = 'en'
+          ..start(Experiment.pendulum);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RunScreen(
+          lab,
+          eyesFree: true,
+          preview: const SizedBox(key: Key('preview')),
+        ),
+      ),
+    );
     await tester.pump();
   }
 
   Future<void> tick(WidgetTester tester) async {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 40)),
+    );
     await tester.pump();
   }
 
@@ -49,7 +66,10 @@ void main() {
     final semantics = tester.widget<Semantics>(button);
     expect(semantics.properties.button, isTrue);
     expect(semantics.properties.label, isNotEmpty);
-    expect(find.descendant(of: button, matching: find.byKey(const Key('preview'))), findsOneWidget);
+    expect(
+      find.descendant(of: button, matching: find.byKey(const Key('preview'))),
+      findsOneWidget,
+    );
   });
 
   testWidgets('it says which string to use before each run', (tester) async {
@@ -67,24 +87,32 @@ void main() {
     expect(voice.spoken, contains(useLength(100, 'en')));
   });
 
-  testWidgets('a ball to the left says move left, to the right says move right', (tester) async {
-    await open(tester);
-    await tick(tester);
-    clock = clock.add(const Duration(seconds: 5));
-    for (var i = 0; i < 20; i++) {
-      native.frame(i / 30, -.4);
-    }
-    await tick(tester);
-    expect(voice.spoken, contains(tr('moveLeft', 'en')));
-    clock = clock.add(const Duration(seconds: 30));
-    for (var i = 0; i < 20; i++) {
-      native.frame(10 + i / 30, .4); // later than the 2.5 s the tracker remembers
-    }
-    await tick(tester);
-    expect(voice.spoken, contains(tr('moveRight', 'en')));
-  });
+  testWidgets(
+    'a ball to the left says move left, to the right says move right',
+    (tester) async {
+      await open(tester);
+      await tick(tester);
+      clock = clock.add(const Duration(seconds: 5));
+      for (var i = 0; i < 20; i++) {
+        native.frame(i / 30, -.4);
+      }
+      await tick(tester);
+      expect(voice.spoken, contains(tr('moveLeft', 'en')));
+      clock = clock.add(const Duration(seconds: 30));
+      for (var i = 0; i < 20; i++) {
+        native.frame(
+          10 + i / 30,
+          .4,
+        ); // later than the 2.5 s the tracker remembers
+      }
+      await tick(tester);
+      expect(voice.spoken, contains(tr('moveRight', 'en')));
+    },
+  );
 
-  testWidgets('an unfixed problem is repeated after 12 seconds, not before', (tester) async {
+  testWidgets('an unfixed problem is repeated after 12 seconds, not before', (
+    tester,
+  ) async {
     await open(tester);
     await tick(tester);
     clock = clock.add(const Duration(seconds: 5));

@@ -1,7 +1,12 @@
 import 'package:prayog/agent/llm.dart';
 
 class FakeLlm implements Llm {
-  FakeLlm({this.reply = const {}, this.tokens = const [], this.fail, this.ready = true});
+  FakeLlm({
+    this.reply = const {},
+    this.tokens = const [],
+    this.fail,
+    this.ready = true,
+  });
   Map<String, dynamic> reply;
   List<String> tokens;
   Object? fail; // thrown by json, and by text after its tokens
@@ -14,7 +19,11 @@ class FakeLlm implements Llm {
   bool get isReady => ready;
 
   @override
-  Future<Map<String, dynamic>> json(String system, String user, Map<String, dynamic> schema) async {
+  Future<Map<String, dynamic>> json(
+    String system,
+    String user,
+    Map<String, dynamic> schema,
+  ) async {
     jsonCalls++;
     if (fail != null) throw fail!;
     return reply;

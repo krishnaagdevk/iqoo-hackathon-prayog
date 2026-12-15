@@ -5,7 +5,8 @@ class LedgerEntry {
 }
 
 class AuditEvent {
-  AuditEvent(this.kind, this.detail, {DateTime? at, this.runId}) : at = at ?? DateTime.now();
+  AuditEvent(this.kind, this.detail, {DateTime? at, this.runId})
+    : at = at ?? DateTime.now();
   final DateTime at;
   final String kind, detail; // kind: tool | llm | blocked | template | check
   final String? runId;

@@ -23,7 +23,13 @@ import 'session_store.dart';
 
 /// The one object the screens talk to.
 class LabController extends ChangeNotifier {
-  LabController(this.native, this.llm, this.voice, this.store, {DateTime Function()? now}) : now = now ?? DateTime.now;
+  LabController(
+    this.native,
+    this.llm,
+    this.voice,
+    this.store, {
+    DateTime Function()? now,
+  }) : now = now ?? DateTime.now;
   final DateTime Function() now;
   final Native native;
   final Llm llm;
@@ -51,7 +57,8 @@ class LabController extends ChangeNotifier {
   bool isReplay = false; // stays true until the next experiment is started
   List<Sample> samples = [];
   List<double> plot = [];
-  List<double> fitPlot = []; // the fitted line, same points as [plot], magnet only
+  List<double> fitPlot =
+      []; // the fitted line, same points as [plot], magnet only
   bool busy = false;
   double ballCm = 4.0; // diameter of the ball, sets the pixel scale
   int swings = 0; // live count while measuring
@@ -85,17 +92,20 @@ class LabController extends ChangeNotifier {
     _problem = null;
     notifyListeners();
   }
+
   MagnetRun magnet = MagnetRun();
   final _done = <Tool>{};
   int _decisions = 0; // AI choices in this experiment, the plan included
   bool _repeated = false, _repeatPending = false;
 
   int get okRuns => runs.where((r) => r.ok).length;
-  double get nextLengthCm => plan.valuesCm[okRuns.clamp(0, plan.valuesCm.length - 1)];
+  double get nextLengthCm =>
+      plan.valuesCm[okRuns.clamp(0, plan.valuesCm.length - 1)];
   bool get finished => state == LabState.fitted || state == LabState.saved;
 
   /// The next thing needed is another pendulum run.
-  bool get wantsRun => !finished && (okRuns < plan.valuesCm.length || _repeatPending);
+  bool get wantsRun =>
+      !finished && (okRuns < plan.valuesCm.length || _repeatPending);
 
   void setLang(String l) {
     lang = l;
@@ -143,7 +153,10 @@ class LabController extends ChangeNotifier {
     final why = voice.lastProblem ?? VoiceProblem.noSpeech;
     voiceProblem = why;
     _log('check', 'voice: ${why.name} ${voice.lastError}'.trim());
-    await say(tr(why == VoiceProblem.noSpeech ? 'notHeard' : 'voice_${why.name}', lang), record: false);
+    await say(
+      tr(why == VoiceProblem.noSpeech ? 'notHeard' : 'voice_${why.name}', lang),
+      record: false,
+    );
     return null;
   }
 
@@ -186,7 +199,8 @@ class LabController extends ChangeNotifier {
     }
   }
 
-  void _log(String kind, String detail, {String? runId}) => ledger.log(AuditEvent(kind, detail, runId: runId));
+  void _log(String kind, String detail, {String? runId}) =>
+      ledger.log(AuditEvent(kind, detail, runId: runId));
 
   void start(Experiment e) {
     question = '';
@@ -220,10 +234,14 @@ class LabController extends ChangeNotifier {
     var p = planByKeywords(q);
     if (aiAvailable) {
       var failed = false;
-      p = await planQuestion(q, llm, onError: (e) {
-        failed = true;
-        aiFailed(e);
-      });
+      p = await planQuestion(
+        q,
+        llm,
+        onError: (e) {
+          failed = true;
+          aiFailed(e);
+        },
+      );
       if (!failed) aiWorked();
     }
     busy = false;
@@ -235,7 +253,10 @@ class LabController extends ChangeNotifier {
       final asked = _problem == null && llm.isReady;
       _reset(p);
       if (asked) _decisions = 1;
-      _log('tool', 'plan(${p.experiment.name}, ${p.valuesCm}) from "${q.trim()}"');
+      _log(
+        'tool',
+        'plan(${p.experiment.name}, ${p.valuesCm}) from "${q.trim()}"',
+      );
     }
     return p.experiment;
   }
@@ -287,7 +308,9 @@ class LabController extends ChangeNotifier {
       if (last != null && speed.isFinite && speed > 0) {
         pending += (s.t - last) / speed;
         if (pending >= 0.03) {
-          await Future<void>.delayed(Duration(microseconds: (pending * 1e6).round()));
+          await Future<void>.delayed(
+            Duration(microseconds: (pending * 1e6).round()),
+          );
           pending = 0;
         }
       }
@@ -308,7 +331,12 @@ class LabController extends ChangeNotifier {
   /// Judges the samples and records the numbers. Separate so tests can call it.
   RunResult addRun(double lengthCm, List<Sample> data) {
     final id = 'run${runs.length + 1}';
-    final r = analysePendulum(id, data, lengthM: lengthCm / 100, bobDiameterM: ballCm / 100);
+    final r = analysePendulum(
+      id,
+      data,
+      lengthM: lengthCm / 100,
+      bobDiameterM: ballCm / 100,
+    );
     runs.add(r);
     state = LabState.measured;
     _log(
@@ -323,7 +351,9 @@ class LabController extends ChangeNotifier {
         ..add(LedgerEntry('$id.l', 'string length', lengthCm, 'cm', id))
         ..add(LedgerEntry('$id.t', 'period', r.period!.value, 's', id))
         ..add(LedgerEntry('$id.g', 'g', r.g!.value, 'm/s²', id))
-        ..add(LedgerEntry('$id.sg', 'uncertainty in g', r.g!.sigma, 'm/s²', id));
+        ..add(
+          LedgerEntry('$id.sg', 'uncertainty in g', r.g!.sigma, 'm/s²', id),
+        );
     } else if (r.issues.contains(SetupIssue.lengthLooksWrong)) {
       _log('check', 'g outside 8.8-10.8 m/s², so no g is reported', runId: id);
     }
@@ -332,7 +362,13 @@ class LabController extends ChangeNotifier {
   }
 
   String describe(RunResult r) => r.ok
-      ? pendulumResult(g: r.g!.value, sigma: r.g!.sigma, period: r.period!.value, lengthCm: r.lengthM * 100, lang: lang)
+      ? pendulumResult(
+          g: r.g!.value,
+          sigma: r.g!.sigma,
+          period: r.period!.value,
+          lengthCm: r.lengthM * 100,
+          lang: lang,
+        )
       : r.issues.map((i) => issueText(i, lang)).join(' ');
 
   /// Speaks the result and, when all lengths are done, lets the agent finish.
@@ -364,10 +400,15 @@ class LabController extends ChangeNotifier {
       if (allowed.length > 1 && aiAvailable && _decisions < 4) {
         _decisions++;
         var failed = false;
-        tool = await nextTool(allowed, _context(), llm, onError: (e) {
-          failed = true;
-          aiFailed(e);
-        });
+        tool = await nextTool(
+          allowed,
+          _context(),
+          llm,
+          onError: (e) {
+            failed = true;
+            aiFailed(e);
+          },
+        );
         if (!failed) aiWorked();
       }
       _log('tool', tool.name);
@@ -409,10 +450,17 @@ class LabController extends ChangeNotifier {
     state = LabState.fitted;
     notifyListeners();
     if (good.length < 2 || good.first.lengthM == good.last.lengthM) return;
-    final fit = fitPowerLaw([for (final x in good) (x: x.lengthM, y: x.period!.value)]);
-    ledger.add(LedgerEntry('fit.n', 'exponent of T against L', fit.exponent, '', 'fit'));
+    final fit = fitPowerLaw([
+      for (final x in good) (x: x.lengthM, y: x.period!.value),
+    ]);
+    ledger.add(
+      LedgerEntry('fit.n', 'exponent of T against L', fit.exponent, '', 'fit'),
+    );
     _log('tool', 'fit(T ∝ L^n) n=${fit.exponent.toStringAsFixed(2)}');
-    final slower = (good.last.lengthM - good.first.lengthM) * (good.last.period!.value - good.first.period!.value) > 0;
+    final slower =
+        (good.last.lengthM - good.first.lengthM) *
+            (good.last.period!.value - good.first.period!.value) >
+        0;
     if (slower) {
       _fixedConclusion = tr('longerSlower', lang);
       await say(_fixedConclusion);
@@ -424,17 +472,33 @@ class LabController extends ChangeNotifier {
     if (good.length < 2) return;
     for (final a in good) {
       for (final b in good) {
-        final limit = 3 * sqrt(a.g!.sigma * a.g!.sigma + b.g!.sigma * b.g!.sigma);
-        if ((a.g!.value - b.g!.value).abs() > limit) return say(tr('disagree', lang));
+        final limit =
+            3 * sqrt(a.g!.sigma * a.g!.sigma + b.g!.sigma * b.g!.sigma);
+        if ((a.g!.value - b.g!.value).abs() > limit) {
+          return say(tr('disagree', lang));
+        }
       }
     }
     final mean = combine([for (final r in good) r.g!]);
     ledger
       ..add(LedgerEntry('g.mean', 'average g', mean.value, 'm/s²', 'fit'))
-      ..add(LedgerEntry('g.smean', 'uncertainty in average g', mean.sigma, 'm/s²', 'fit'));
+      ..add(
+        LedgerEntry(
+          'g.smean',
+          'uncertainty in average g',
+          mean.sigma,
+          'm/s²',
+          'fit',
+        ),
+      );
     await say(meanResult(g: mean.value, sigma: mean.sigma, lang: lang));
     final last = good.last;
-    await say(tr(lengthShare(last.lengthM, last.fit!) > 0.5 ? 'rulerMain' : 'timingMain', lang));
+    await say(
+      tr(
+        lengthShare(last.lengthM, last.fit!) > 0.5 ? 'rulerMain' : 'timingMain',
+        lang,
+      ),
+    );
   }
 
   Future<void> explainAndSave(String title) async {
@@ -459,7 +523,8 @@ class LabController extends ChangeNotifier {
         isReplay ? '$title (REPLAY)' : title,
         question,
         [
-          for (final e in ledger.entries) '${e.source}: ${e.label} = ${e.value.toStringAsFixed(3)} ${e.unit}',
+          for (final e in ledger.entries)
+            '${e.source}: ${e.label} = ${e.value.toStringAsFixed(3)} ${e.unit}',
           for (var i = 0; i < said.length; i++)
             if (!saidAi[i]) said[i],
         ],
@@ -469,13 +534,20 @@ class LabController extends ChangeNotifier {
         method: tr(magnetic ? 'methodMagnet' : 'methodPendulum', lang),
         rows: magnetic
             ? [
-                for (final r in magnet.readings) ['${r.cm.round()} cm', '${r.field.toStringAsFixed(1)} µT', ''],
+                for (final r in magnet.readings)
+                  [
+                    '${r.cm.round()} cm',
+                    '${r.field.toStringAsFixed(1)} µT',
+                    '',
+                  ],
               ]
             : [
                 for (final r in runs)
                   [
                     '${(r.lengthM * 100).round()} cm',
-                    r.period == null ? '-' : '${r.period!.value.toStringAsFixed(3)} s',
+                    r.period == null
+                        ? '-'
+                        : '${r.period!.value.toStringAsFixed(3)} s',
                     r.ok
                         ? 'g = ${r.g!.value.toStringAsFixed(2)} ± ${r.g!.sigma.toStringAsFixed(2)} m/s²'
                         : r.issues.map((i) => issueText(i, lang)).join(' '),
@@ -494,26 +566,59 @@ class LabController extends ChangeNotifier {
 
   Future<void> reportMagnet(LawFit fit) async {
     ledger
-      ..add(LedgerEntry('fit.n', 'exponent of field against distance', fit.exponent, '', 'magnet'))
-      ..add(LedgerEntry('fit.sn', 'uncertainty in exponent', fit.sigma, '', 'magnet'));
+      ..add(
+        LedgerEntry(
+          'fit.n',
+          'exponent of field against distance',
+          fit.exponent,
+          '',
+          'magnet',
+        ),
+      )
+      ..add(
+        LedgerEntry(
+          'fit.sn',
+          'uncertainty in exponent',
+          fit.sigma,
+          '',
+          'magnet',
+        ),
+      );
     for (final r in magnet.readings) {
       ledger
         ..add(LedgerEntry('d${r.cm}', 'distance', r.cm, 'cm', 'magnet'))
-        ..add(LedgerEntry('b${r.cm}', 'field at ${r.cm.round()} cm', r.field, 'µT', 'magnet'));
+        ..add(
+          LedgerEntry(
+            'b${r.cm}',
+            'field at ${r.cm.round()} cm',
+            r.field,
+            'µT',
+            'magnet',
+          ),
+        );
     }
-    _log('tool', 'fit(B ∝ d^n) n=${fit.exponent.toStringAsFixed(2)}, raw sensor: ${await native.rawField()}');
+    _log(
+      'tool',
+      'fit(B ∝ d^n) n=${fit.exponent.toStringAsFixed(2)}, raw sensor: ${await native.rawField()}',
+    );
     state = LabState.fitted;
     final sorted = [...magnet.readings]..sort((a, b) => a.cm.compareTo(b.cm));
     plot = [for (final r in sorted) r.field];
-    fitPlot = [for (final r in sorted) fit.k * pow(r.cm, fit.exponent).toDouble()];
+    fitPlot = [
+      for (final r in sorted) fit.k * pow(r.cm, fit.exponent).toDouble(),
+    ];
     _fixedConclusion = tr('fieldFalls', lang);
-    await say('${magnetResult(exponent: fit.exponent, sigma: fit.sigma, lang: lang)} $_fixedConclusion');
+    await say(
+      '${magnetResult(exponent: fit.exponent, sigma: fit.sigma, lang: lang)} $_fixedConclusion',
+    );
     await explainAndSave('Magnet field');
   }
 
   /// Debug only: keep a real run for the replay tests.
   Future<void> saveReplay(Directory dir, double lengthCm) async {
-    await File('${dir.path}/replay-${DateTime.now().millisecondsSinceEpoch}.json').writeAsString(
+    await File(
+      '${dir.path}/replay-${DateTime.now().millisecondsSinceEpoch}.json',
+    ).writeAsString(
       jsonEncode(Recording(lengthCm / 100, ballCm / 100, samples).toJson()),
     );
   }

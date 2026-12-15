@@ -11,6 +11,7 @@ import 'package:prayog/agent/lab_machine.dart';
 import 'package:prayog/ui/run_screen.dart';
 
 import 'package:prayog/app/recording.dart';
+
 import '../support/synthetic.dart';
 import '../support/fake_native.dart';
 import '../support/fakes.dart';
@@ -26,24 +27,42 @@ void main() {
     addTearDown(tester.view.reset);
     native = FakeNative();
     voice = FakeVoice();
-    lab = LabController(native, llm ?? FakeLlm(ready: false), voice, SessionStore(() async => Directory.systemTemp))
-      ..lang = 'en'
-      ..start(Experiment.pendulum);
-    await tester.pumpWidget(MaterialApp(home: RunScreen(lab, preview: const SizedBox(key: Key('preview')))));
+    lab =
+        LabController(
+            native,
+            llm ?? FakeLlm(ready: false),
+            voice,
+            SessionStore(() async => Directory.systemTemp),
+          )
+          ..lang = 'en'
+          ..start(Experiment.pendulum);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RunScreen(lab, preview: const SizedBox(key: Key('preview'))),
+      ),
+    );
     await tester.pump();
   }
 
   Finder field(String label) => find.widgetWithText(TextField, label);
-  final length = 'String length, pivot to ball centre (cm)', ball = 'Ball diameter (cm)';
-  bool startEnabled(WidgetTester t) => t.widget<FilledButton>(find.byType(FilledButton)).onPressed != null;
+  final length = 'String length, pivot to ball centre (cm)',
+      ball = 'Ball diameter (cm)';
+  bool startEnabled(WidgetTester t) =>
+      t.widget<FilledButton>(find.byType(FilledButton)).onPressed != null;
 
   // Awaits on futures made outside the test zone only finish in real time.
   Future<void> tick(WidgetTester tester) async {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 40)),
+    );
     await tester.pump();
   }
 
-  Future<void> run(WidgetTester tester, double lengthM, {double ampDeg = 7}) async {
+  Future<void> run(
+    WidgetTester tester,
+    double lengthM, {
+    double ampDeg = 7,
+  }) async {
     native.frame(0, 0);
     await tester.pump();
     await tester.tap(find.byType(FilledButton));
@@ -61,7 +80,11 @@ void main() {
     for (final bad in ['0', 'abc', '9', '151']) {
       await tester.enterText(field(length), bad);
       await tester.pump();
-      expect(find.text('Enter a length from 10 to 150 cm'), findsOneWidget, reason: bad);
+      expect(
+        find.text('Enter a length from 10 to 150 cm'),
+        findsOneWidget,
+        reason: bad,
+      );
       expect(startEnabled(tester), isFalse, reason: bad);
     }
   });
@@ -124,7 +147,9 @@ void main() {
     await tick(tester);
   });
 
-  testWidgets('a failed run shows its reason and Try again, and no g', (tester) async {
+  testWidgets('a failed run shows its reason and Try again, and no g', (
+    tester,
+  ) async {
     await open(tester);
     await run(tester, .25, ampDeg: 14);
     expect(find.text(tr('tryAgain', 'en')), findsOneWidget);
@@ -132,7 +157,9 @@ void main() {
     expect(find.textContaining('g ='), findsNothing);
   });
 
-  testWidgets('camera is off while the result is spoken, then back', (tester) async {
+  testWidgets('camera is off while the result is spoken, then back', (
+    tester,
+  ) async {
     await open(tester);
     voice.gate = Completer<void>();
     await run(tester, .25);
@@ -145,7 +172,9 @@ void main() {
     expect(find.widgetWithText(TextField, '100'), findsOneWidget);
   });
 
-  testWidgets('a repeat asked for by the AI reopens the camera', (tester) async {
+  testWidgets('a repeat asked for by the AI reopens the camera', (
+    tester,
+  ) async {
     await open(tester, llm: FakeLlm(reply: {'tool': 'checkSetup'}));
     await run(tester, .25);
     await run(tester, 1);
@@ -154,18 +183,28 @@ void main() {
     expect(find.text(tr('repeatRun', 'en')), findsOneWidget);
   });
 
-  testWidgets('replay is labelled, needs no camera, and gives a result', (tester) async {
+  testWidgets('replay is labelled, needs no camera, and gives a result', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(800, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     native = FakeNative();
     voice = FakeVoice();
-    lab = LabController(native, FakeLlm(ready: false), voice, SessionStore(() async => Directory.systemTemp))
-      ..lang = 'en'
-      ..start(Experiment.pendulum);
+    lab =
+        LabController(
+            native,
+            FakeLlm(ready: false),
+            voice,
+            SessionStore(() async => Directory.systemTemp),
+          )
+          ..lang = 'en'
+          ..start(Experiment.pendulum);
     final rec = Recording(.25, .04, syntheticSwing(lengthM: .25, ampDeg: 7));
     await tester.pumpWidget(
-      MaterialApp(home: RunScreen(lab, replay: [rec], replaySpeed: double.infinity)),
+      MaterialApp(
+        home: RunScreen(lab, replay: [rec], replaySpeed: double.infinity),
+      ),
     );
     await tester.pump();
     expect(find.text(tr('replayBanner', 'en')), findsOneWidget);

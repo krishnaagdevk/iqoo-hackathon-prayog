@@ -30,11 +30,11 @@ const _t = <String, List<String>>{
     'The AI did not answer. Using fixed explanations.',
     'AI ने जवाब नहीं दिया। तय वाक्य इस्तेमाल हो रहे हैं।',
   ],
-  'aiNotice': [
-    'Your question and the measured numbers are sent to Google Gemini. Camera and voice stay on the phone.',
-    'आपका सवाल और मापी संख्याएँ Google Gemini को भेजी जाती हैं। कैमरा और आवाज़ फ़ोन में ही रहते हैं।',
+  'aiNotice': ['', ''],
+  'repeatRun': [
+    'Let us repeat the last length to be sure.',
+    'पक्का करने के लिए आख़िरी लंबाई दोबारा मापें।',
   ],
-  'repeatRun': ['Let us repeat the last length to be sure.', 'पक्का करने के लिए आख़िरी लंबाई दोबारा मापें।'],
   'disagree': [
     'The runs do not agree, so I will not average them.',
     'दोनों माप आपस में मेल नहीं खाते, इसलिए औसत नहीं लूँगा।',
@@ -43,7 +43,10 @@ const _t = <String, List<String>>{
     'Most of the uncertainty comes from measuring the string.',
     'ज़्यादातर अनिश्चितता डोरी की लंबाई नापने से आती है।',
   ],
-  'timingMain': ['Most of the uncertainty comes from timing.', 'ज़्यादातर अनिश्चितता समय मापने से आती है।'],
+  'timingMain': [
+    'Most of the uncertainty comes from timing.',
+    'ज़्यादातर अनिश्चितता समय मापने से आती है।',
+  ],
   'replayBanner': [
     'REPLAY: recorded earlier, not live.',
     'रीप्ले: पहले से रिकॉर्ड किया हुआ, लाइव नहीं।',
@@ -55,7 +58,10 @@ const _t = <String, List<String>>{
   'pdfAim': ['Aim', 'उद्देश्य'],
   'pdfQuestion': ['Question', 'प्रश्न'],
   'pdfMethod': ['Method', 'विधि'],
-  'pdfRuns': ['Observations (length, period, g)', 'प्रेक्षण (लंबाई, आवर्तकाल, g)'],
+  'pdfRuns': [
+    'Observations (length, period, g)',
+    'प्रेक्षण (लंबाई, आवर्तकाल, g)',
+  ],
   'pdfResult': ['Result', 'परिणाम'],
   'pdfConclusion': ['Conclusion', 'निष्कर्ष'],
   'pdfAi': ['AI use', 'AI का उपयोग'],
@@ -99,10 +105,16 @@ const _t = <String, List<String>>{
     'String length, pivot to ball centre (cm)',
     'डोरी की लंबाई, धुरी से गेंद के केंद्र तक (cm)',
   ],
-  'lengthError': ['Enter a length from 10 to 150 cm', '10 से 150 cm के बीच लंबाई लिखें'],
+  'lengthError': [
+    'Enter a length from 10 to 150 cm',
+    '10 से 150 cm के बीच लंबाई लिखें',
+  ],
   'ballLabel': ['Ball diameter (cm)', 'गेंद का व्यास (cm)'],
   'ballError': ['Enter a size from 1 to 8 cm', '1 से 8 cm के बीच आकार लिखें'],
-  'calibrateLong': ['Calibrate colour (ball in the middle)', 'रंग कैलिब्रेट करें (गेंद बीच में)'],
+  'calibrateLong': [
+    'Calibrate colour (ball in the middle)',
+    'रंग कैलिब्रेट करें (गेंद बीच में)',
+  ],
   'startBtn': ['Start', 'शुरू करें'],
   'saveReplayDebug': ['Save replay (debug)', 'रीप्ले सहेजें (डीबग)'],
   'baselineBtn': ['Take baseline', 'आधार माप लें'],
@@ -125,7 +137,10 @@ const _t = <String, List<String>>{
     'उसे फिर दूर ले जाएँ और फ़िट करें दबाएँ।',
   ],
   'resultTitle': ['Result', 'परिणाम'],
-  'resultMagnet': ['Field changes with distance to this power.', 'क्षेत्र दूरी की इस घात के अनुसार बदलता है।'],
+  'resultMagnet': [
+    'Field changes with distance to this power.',
+    'क्षेत्र दूरी की इस घात के अनुसार बदलता है।',
+  ],
   'axisTime': ['time', 'समय'],
   'axisPosition': ['ball position (px)', 'गेंद की स्थिति (px)'],
   'axisDistance': ['distance (cm)', 'दूरी (cm)'],
@@ -183,7 +198,10 @@ const _t = <String, List<String>>{
   'measuring': ['Measuring.', 'माप रहा हूँ।'],
   'done': ['Measurement done.', 'माप पूरा हुआ।'],
   'tryAgain': ['Try again', 'फिर कोशिश करें'],
-  'longerSlower': ['The longer string took more time for each swing.', 'लंबी डोरी को हर दोलन में ज़्यादा समय लगा।'],
+  'longerSlower': [
+    'The longer string took more time for each swing.',
+    'लंबी डोरी को हर दोलन में ज़्यादा समय लगा।',
+  ],
   'fieldFalls': [
     'The magnet field falls quickly as distance grows.',
     'दूरी बढ़ने पर चुंबक का क्षेत्र तेज़ी से घटता है।',
@@ -191,24 +209,51 @@ const _t = <String, List<String>>{
   'moveLeft': ['Move the phone a little left.', 'फ़ोन थोड़ा बाईं ओर करें।'],
   'moveRight': ['Move the phone a little right.', 'फ़ोन थोड़ा दाईं ओर करें।'],
   'bobNotFound': ['I cannot see the ball.', 'गेंद दिखाई नहीं दे रही।'],
-  'tooDark': ['It is too dark. Add more light on the ball.', 'रोशनी कम है। गेंद पर और रोशनी डालें।'],
-  'phoneTilted': ['The phone is tilted. Make it straight.', 'फ़ोन टेढ़ा है। उसे सीधा करें।'],
-  'swingTooWide': ['The swing was too wide. Pull the ball less.', 'दोलन बहुत बड़ा था। गेंद को कम खींचें।'],
+  'tooDark': [
+    'It is too dark. Add more light on the ball.',
+    'रोशनी कम है। गेंद पर और रोशनी डालें।',
+  ],
+  'phoneTilted': [
+    'The phone is tilted. Make it straight.',
+    'फ़ोन टेढ़ा है। उसे सीधा करें।',
+  ],
+  'swingTooWide': [
+    'The swing was too wide. Pull the ball less.',
+    'दोलन बहुत बड़ा था। गेंद को कम खींचें।',
+  ],
   'offCentre': ['The ball is not in the middle.', 'गेंद बीच में नहीं है।'],
-  'bobLost': ['I lost the ball during the run.', 'माप के दौरान गेंद ओझल हो गई।'],
-  'tooFewPeriods': ['I need at least 10 full swings.', 'कम से कम 10 पूरे दोलन चाहिए।'],
+  'bobLost': [
+    'I lost the ball during the run.',
+    'माप के दौरान गेंद ओझल हो गई।',
+  ],
+  'tooFewPeriods': [
+    'I need at least 10 full swings.',
+    'कम से कम 10 पूरे दोलन चाहिए।',
+  ],
   'lengthLooksWrong': [
     'Check the string length. The typed length does not fit this swing.',
     'डोरी की लंबाई जाँचें। लिखी लंबाई इस दोलन से मेल नहीं खाती।',
   ],
-  'needBaseline': ['First measure the baseline with the magnet far away.', 'पहले चुंबक को दूर रखकर आधार माप लें।'],
-  'tooClose': ['Keep the magnet at least 5 cm from the phone.', 'चुंबक को फ़ोन से कम से कम 5 cm दूर रखें।'],
-  'weakField': ['The field is too weak here. Move the magnet closer.', 'यहाँ क्षेत्र बहुत कमज़ोर है। चुंबक पास लाएँ।'],
+  'needBaseline': [
+    'First measure the baseline with the magnet far away.',
+    'पहले चुंबक को दूर रखकर आधार माप लें।',
+  ],
+  'tooClose': [
+    'Keep the magnet at least 5 cm from the phone.',
+    'चुंबक को फ़ोन से कम से कम 5 cm दूर रखें।',
+  ],
+  'weakField': [
+    'The field is too weak here. Move the magnet closer.',
+    'यहाँ क्षेत्र बहुत कमज़ोर है। चुंबक पास लाएँ।',
+  ],
   'redo': [
     'The background field changed or there are too few readings. Please measure again.',
     'पृष्ठभूमि क्षेत्र बदल गया या माप कम हैं। कृपया दोबारा मापें।',
   ],
-  'noCamera': ['Camera permission is needed to measure the pendulum.', 'लोलक मापने के लिए कैमरा अनुमति चाहिए।'],
+  'noCamera': [
+    'Camera permission is needed to measure the pendulum.',
+    'लोलक मापने के लिए कैमरा अनुमति चाहिए।',
+  ],
   'saved': ['Record saved.', 'रिकॉर्ड सहेज लिया।'],
 };
 
@@ -225,24 +270,36 @@ String pendulumResult({
     ? '${lengthCm.round()} cm डोरी का आवर्तकाल ${period.toStringAsFixed(2)} s है और g = ${g.toStringAsFixed(2)} ± ${sigma.toStringAsFixed(2)} m/s²।'
     : 'With a ${lengthCm.round()} cm string the period is ${period.toStringAsFixed(2)} s and g = ${g.toStringAsFixed(2)} ± ${sigma.toStringAsFixed(2)} m/s².';
 
-String runOf(int n, int total, String lang) => lang == 'hi' ? 'माप $n / $total' : 'Run $n of $total';
+String runOf(int n, int total, String lang) =>
+    lang == 'hi' ? 'माप $n / $total' : 'Run $n of $total';
 
-String baselineNoise(double ut, String lang) =>
-    lang == 'hi' ? 'आधार का शोर ${ut.toStringAsFixed(2)} µT' : 'Baseline noise ${ut.toStringAsFixed(2)} µT';
+String baselineNoise(double ut, String lang) => lang == 'hi'
+    ? 'आधार का शोर ${ut.toStringAsFixed(2)} µT'
+    : 'Baseline noise ${ut.toStringAsFixed(2)} µT';
 
-String aiOnline(String name, String lang) => lang == 'hi' ? 'AI: $name (ऑनलाइन)' : 'AI: $name (online)';
+String aiOnline(String name, String lang) =>
+    lang == 'hi' ? 'AI: $name' : 'AI: $name ';
 
 String aiSummaryText(int shown, int blocked, String lang) => lang == 'hi'
     ? 'दिखाए गए AI वाक्य: $shown। रोके गए: $blocked।'
     : 'AI sentences shown: $shown. Blocked: $blocked.';
 
-String useLength(double cm, String lang) =>
-    lang == 'hi' ? '${cm.round()} cm की डोरी लटकाएँ।' : 'Hang the ${cm.round()} cm string.';
+String useLength(double cm, String lang) => lang == 'hi'
+    ? '${cm.round()} cm की डोरी लटकाएँ।'
+    : 'Hang the ${cm.round()} cm string.';
 
-String meanResult({required double g, required double sigma, required String lang}) => lang == 'hi'
+String meanResult({
+  required double g,
+  required double sigma,
+  required String lang,
+}) => lang == 'hi'
     ? 'औसत g = ${g.toStringAsFixed(2)} ± ${sigma.toStringAsFixed(2)} m/s²।'
     : 'The average g = ${g.toStringAsFixed(2)} ± ${sigma.toStringAsFixed(2)} m/s².';
 
-String magnetResult({required double exponent, required double sigma, required String lang}) => lang == 'hi'
+String magnetResult({
+  required double exponent,
+  required double sigma,
+  required String lang,
+}) => lang == 'hi'
     ? 'क्षेत्र दूरी की घात ${exponent.toStringAsFixed(2)} ± ${sigma.toStringAsFixed(2)} के अनुसार बदलता है।'
     : 'The field changes as distance to the power ${exponent.toStringAsFixed(2)} ± ${sigma.toStringAsFixed(2)}.';

@@ -28,11 +28,16 @@ class FakeNative extends Native {
   Future<void> calibrateColour() async => calls.add('calibrate');
 
   /// One frame of a 640 px wide picture.
-  void frame(double t, double xNorm, {bool visible = true}) =>
-      bobs.add(Frame(Sample(t, 640 * (xNorm + .5), 200, 600, visible ? 1 : 0), 150, 640));
+  void frame(double t, double xNorm, {bool visible = true}) => bobs.add(
+    Frame(Sample(t, 640 * (xNorm + .5), 200, 600, visible ? 1 : 0), 150, 640),
+  );
 
   void swing(double lengthM, {double ampDeg = 7}) {
-    for (final s in syntheticSwing(lengthM: lengthM, ampDeg: ampDeg, cycles: 14)) {
+    for (final s in syntheticSwing(
+      lengthM: lengthM,
+      ampDeg: ampDeg,
+      cycles: 14,
+    )) {
       bobs.add(Frame(s, 150, 640));
     }
   }
@@ -49,7 +54,10 @@ class FakeVoice extends Voice {
   Completer<void>? listenGate; // holds listen() open until completed
   int finishes = 0;
   @override
-  Future<String?> listen({required String lang, void Function(String)? onPartial}) async {
+  Future<String?> listen({
+    required String lang,
+    void Function(String)? onPartial,
+  }) async {
     lastProblem = problem;
     for (final p in partials) {
       onPartial?.call(p);
@@ -63,6 +71,7 @@ class FakeVoice extends Voice {
     finishes++;
     if (listenGate?.isCompleted == false) listenGate!.complete();
   }
+
   @override
   Future<void> speak(String text, {required String lang}) async {
     spoken.add(text);

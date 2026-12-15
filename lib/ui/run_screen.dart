@@ -17,7 +17,14 @@ import 'plot_painter.dart';
 import 'result_card.dart';
 
 class RunScreen extends StatefulWidget {
-  const RunScreen(this.lab, {super.key, this.eyesFree = false, this.preview, this.replay, this.replaySpeed = 1});
+  const RunScreen(
+    this.lab, {
+    super.key,
+    this.eyesFree = false,
+    this.preview,
+    this.replay,
+    this.replaySpeed = 1,
+  });
   final LabController lab;
   final bool eyesFree;
   final Widget? preview; // tests pass a placeholder
@@ -51,7 +58,11 @@ class _RunScreenState extends State<RunScreen> {
 
   String _lengthText() {
     final r = widget.replay;
-    return (r == null ? lab.nextLengthCm : r[lab.okRuns % r.length].lengthM * 100).round().toString();
+    return (r == null
+            ? lab.nextLengthCm
+            : r[lab.okRuns % r.length].lengthM * 100)
+        .round()
+        .toString();
   }
 
   Future<void> _open() async {
@@ -61,10 +72,14 @@ class _RunScreenState extends State<RunScreen> {
     if (!ok) return unawaited(lab.say(tr('noCamera', lab.lang), record: false));
     setState(() => _camera = true);
     _listen();
-    _field = lab.native.field().listen((v) => _tilt = atan2(v[4], v[5]) * 180 / pi);
+    _field = lab.native.field().listen(
+      (v) => _tilt = atan2(v[4], v[5]) * 180 / pi,
+    );
     if (widget.eyesFree) {
       await lab.say(tr('setupPendulum', lab.lang), record: false);
-      if (mounted) await lab.say(useLength(lab.nextLengthCm, lab.lang), record: false);
+      if (mounted) {
+        await lab.say(useLength(lab.nextLengthCm, lab.lang), record: false);
+      }
     }
   }
 
@@ -104,7 +119,9 @@ class _RunScreenState extends State<RunScreen> {
     if (lab.tooHot) return tr('tooHot', lab.lang);
     final issues = _issues;
     if (issues.isEmpty) return null;
-    if (issues.first == SetupIssue.offCentre) return tr(_centre.middle < 0 ? 'moveLeft' : 'moveRight', lab.lang);
+    if (issues.first == SetupIssue.offCentre) {
+      return tr(_centre.middle < 0 ? 'moveLeft' : 'moveRight', lab.lang);
+    }
     return issueText(issues.first, lab.lang);
   }
 
@@ -121,12 +138,18 @@ class _RunScreenState extends State<RunScreen> {
 
   Future<void> _run() async {
     if (lab.finished) {
-      if (lab.lastResult.isNotEmpty) await lab.say(lab.lastResult, record: false);
+      if (lab.lastResult.isNotEmpty) {
+        await lab.say(lab.lastResult, record: false);
+      }
       return;
     }
     final cm = _lengthCm;
     if (_measuring) return;
-    if (cm == null || _ballSize == null || !_live || lab.tooHot || _issues.isNotEmpty) {
+    if (cm == null ||
+        _ballSize == null ||
+        !_live ||
+        lab.tooHot ||
+        _issues.isNotEmpty) {
       final why = _problem;
       if (widget.eyesFree && why != null) await lab.say(why, record: false);
       return;
@@ -147,7 +170,10 @@ class _RunScreenState extends State<RunScreen> {
     try {
       r = widget.replay == null
           ? await lab.measure(cm, eyesFree: widget.eyesFree)
-          : await lab.replay(widget.replay![lab.okRuns % widget.replay!.length], speed: widget.replaySpeed);
+          : await lab.replay(
+              widget.replay![lab.okRuns % widget.replay!.length],
+              speed: widget.replaySpeed,
+            );
     } finally {
       if (widget.eyesFree) await lab.native.dim(false);
     }
@@ -165,7 +191,9 @@ class _RunScreenState extends State<RunScreen> {
       _length.text = _lengthText();
     });
     if (widget.replay == null) _listen();
-    if (widget.eyesFree) await lab.say(useLength(lab.nextLengthCm, lab.lang), record: false);
+    if (widget.eyesFree) {
+      await lab.say(useLength(lab.nextLengthCm, lab.lang), record: false);
+    }
   }
 
   @override
@@ -182,7 +210,14 @@ class _RunScreenState extends State<RunScreen> {
     listenable: lab,
     builder: (context, _) => Scaffold(
       appBar: AppBar(
-        title: Text(tr(widget.eyesFree ? 'titleEyesFree' : (widget.replay != null ? 'titleReplay' : 'titlePendulum'), lab.lang)),
+        title: Text(
+          tr(
+            widget.eyesFree
+                ? 'titleEyesFree'
+                : (widget.replay != null ? 'titleReplay' : 'titlePendulum'),
+            lab.lang,
+          ),
+        ),
         actions: [
           if (widget.eyesFree)
             IconButton(
@@ -195,7 +230,10 @@ class _RunScreenState extends State<RunScreen> {
             tooltip: tr('auditTip', lab.lang),
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             icon: const Icon(Icons.fact_check),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AuditScreen(lab))),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => AuditScreen(lab)),
+            ),
           ),
         ],
       ),
@@ -226,7 +264,11 @@ class _RunScreenState extends State<RunScreen> {
           if (_camera) IgnorePointer(child: _previewBox),
           Expanded(
             child: Center(
-              child: Text(lab.caption, style: const TextStyle(fontSize: 24), textAlign: TextAlign.center),
+              child: Text(
+                lab.caption,
+                style: const TextStyle(fontSize: 24),
+                textAlign: TextAlign.center,
+              ),
             ),
           ),
         ],
@@ -244,7 +286,10 @@ class _RunScreenState extends State<RunScreen> {
           Container(
             color: Theme.of(context).colorScheme.tertiaryContainer,
             padding: const EdgeInsets.all(12),
-            child: Text(tr('replayBanner', lab.lang), style: const TextStyle(fontWeight: FontWeight.bold)),
+            child: Text(
+              tr('replayBanner', lab.lang),
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
           ),
         if (_camera) Center(child: _previewBox),
         if (!lab.finished) ...[
@@ -262,26 +307,44 @@ class _RunScreenState extends State<RunScreen> {
             controller: _ball,
             enabled: widget.replay == null,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: (_) => setState(() => lab.ballCm = _ballSize ?? lab.ballCm),
+            onChanged: (_) =>
+                setState(() => lab.ballCm = _ballSize ?? lab.ballCm),
             decoration: InputDecoration(
               labelText: tr('ballLabel', lab.lang),
               errorText: _ballSize == null ? tr('ballError', lab.lang) : null,
             ),
           ),
-          Text(runOf(min(lab.okRuns + 1, lab.plan.valuesCm.length), lab.plan.valuesCm.length, lab.lang)),
+          Text(
+            runOf(
+              min(lab.okRuns + 1, lab.plan.valuesCm.length),
+              lab.plan.valuesCm.length,
+              lab.lang,
+            ),
+          ),
           if (_measuring) Text('${min(lab.swings, 10)} / 10'),
           if (lab.tooHot) Text(tr('tooHot', lab.lang)),
           for (final i in issues)
-            Text(issueText(i, lab.lang), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(
+              issueText(i, lab.lang),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           OutlinedButton(
             onPressed: _measuring ? null : lab.native.calibrateColour,
             child: Text(tr('calibrateLong', lab.lang)),
           ),
           FilledButton(
-            onPressed: _measuring || lab.tooHot || issues.isNotEmpty || _lengthCm == null || _ballSize == null || !_live
+            onPressed:
+                _measuring ||
+                    lab.tooHot ||
+                    issues.isNotEmpty ||
+                    _lengthCm == null ||
+                    _ballSize == null ||
+                    !_live
                 ? null
                 : _run,
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(64)),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(64),
+            ),
             child: Text(
               _measuring
                   ? tr('measuring', lab.lang)
@@ -291,13 +354,24 @@ class _RunScreenState extends State<RunScreen> {
             ),
           ),
         ],
-        plotBox(context, lab.plot, xLabel: tr('axisTime', lab.lang), yLabel: tr('axisPosition', lab.lang)),
+        plotBox(
+          context,
+          lab.plot,
+          xLabel: tr('axisTime', lab.lang),
+          yLabel: tr('axisPosition', lab.lang),
+        ),
         if (lab.basicMode) Text(tr('ai_${lab.aiProblem!.name}', lab.lang)),
         if (lab.finished) AskBox(lab),
         ...sayCards(lab),
-        if (kDebugMode && lab.samples.isNotEmpty && !_measuring && _last != null)
+        if (kDebugMode &&
+            lab.samples.isNotEmpty &&
+            !_measuring &&
+            _last != null)
           TextButton(
-            onPressed: () async => lab.saveReplay((await getExternalStorageDirectory())!, _last!.lengthM * 100),
+            onPressed: () async => lab.saveReplay(
+              (await getExternalStorageDirectory())!,
+              _last!.lengthM * 100,
+            ),
             child: Text(tr('saveReplayDebug', lab.lang)),
           ),
       ],

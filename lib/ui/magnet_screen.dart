@@ -26,7 +26,9 @@ class _MagnetScreenState extends State<MagnetScreen> {
   String _message = '';
 
   /// The step to do now: 1 find the sensor and baseline, 3 distances, 4 fit.
-  int get _step => lab.magnet.baseline == null ? 1 : (lab.magnet.readings.length < 4 ? 3 : 4);
+  int get _step => lab.magnet.baseline == null
+      ? 1
+      : (lab.magnet.readings.length < 4 ? 3 : 4);
 
   @override
   void initState() {
@@ -92,7 +94,10 @@ class _MagnetScreenState extends State<MagnetScreen> {
             tooltip: tr('auditTip', lab.lang),
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             icon: const Icon(Icons.fact_check),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AuditScreen(lab))),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => AuditScreen(lab)),
+            ),
           ),
         ],
       ),
@@ -108,8 +113,14 @@ class _MagnetScreenState extends State<MagnetScreen> {
               leading: CircleAvatar(radius: 14, child: Text('$i')),
               title: Text(tr('magnetStep$i', lab.lang)),
             ),
-          Text('${_strength.toStringAsFixed(1)} µT', style: Theme.of(context).textTheme.displayMedium),
-          FilledButton(onPressed: _busy || lab.finished ? null : _baseline, child: Text(tr('baselineBtn', lab.lang))),
+          Text(
+            '${_strength.toStringAsFixed(1)} µT',
+            style: Theme.of(context).textTheme.displayMedium,
+          ),
+          FilledButton(
+            onPressed: _busy || lab.finished ? null : _baseline,
+            child: Text(tr('baselineBtn', lab.lang)),
+          ),
           for (final cm in lab.plan.valuesCm)
             ListTile(
               title: Text('${cm.round()} cm'),
@@ -125,12 +136,20 @@ class _MagnetScreenState extends State<MagnetScreen> {
               ),
             ),
           FilledButton(
-            onPressed: _busy || lab.finished || lab.magnet.readings.length < 4 ? null : _finish,
+            onPressed: _busy || lab.finished || lab.magnet.readings.length < 4
+                ? null
+                : _finish,
             child: Text(tr('fitBtn', lab.lang)),
           ),
           if (_busy) const LinearProgressIndicator(),
           Text(_message),
-          plotBox(context, lab.plot, xLabel: tr('axisDistance', lab.lang), yLabel: tr('axisField', lab.lang), fit: lab.fitPlot),
+          plotBox(
+            context,
+            lab.plot,
+            xLabel: tr('axisDistance', lab.lang),
+            yLabel: tr('axisField', lab.lang),
+            fit: lab.fitPlot,
+          ),
           if (lab.finished) AskBox(lab),
           ...sayCards(lab),
         ],

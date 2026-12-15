@@ -35,7 +35,9 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => e == Experiment.magnet ? MagnetScreen(lab) : RunScreen(lab, eyesFree: eyesFree),
+        builder: (_) => e == Experiment.magnet
+            ? MagnetScreen(lab)
+            : RunScreen(lab, eyesFree: eyesFree),
       ),
     );
   }
@@ -85,23 +87,37 @@ class _HomeScreenState extends State<HomeScreen> {
               onSelectionChanged: (s) => lab.setLang(s.first),
             ),
           ),
-          Text(tr('purpose', lab.lang), style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            tr('purpose', lab.lang),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 12),
           Center(
             child: Stack(
               alignment: Alignment.center,
               children: [
-                if (lab.listening) const SizedBox(width: 120, height: 120, child: CircularProgressIndicator(strokeWidth: 6)),
+                if (lab.listening)
+                  const SizedBox(
+                    width: 120,
+                    height: 120,
+                    child: CircularProgressIndicator(strokeWidth: 6),
+                  ),
                 IconButton.filled(
                   iconSize: 64,
-                  constraints: const BoxConstraints(minWidth: 96, minHeight: 96),
+                  constraints: const BoxConstraints(
+                    minWidth: 96,
+                    minHeight: 96,
+                  ),
                   style: lab.listening
                       ? IconButton.styleFrom(
                           backgroundColor: Theme.of(context).colorScheme.error,
                           foregroundColor: Colors.black,
                         )
                       : null,
-                  tooltip: tr(lab.listening ? 'tapToStop' : 'askVoice', lab.lang),
+                  tooltip: tr(
+                    lab.listening ? 'tapToStop' : 'askVoice',
+                    lab.lang,
+                  ),
                   onPressed: lab.busy ? null : _listen,
                   icon: Icon(lab.listening ? Icons.stop : Icons.mic),
                 ),
@@ -115,12 +131,18 @@ class _HomeScreenState extends State<HomeScreen> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             if (lab.heard.isNotEmpty)
-              Text(lab.heard, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
+              Text(
+                lab.heard,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
           ],
           const SizedBox(height: 8),
           TextField(
             controller: _question,
-            decoration: InputDecoration(labelText: tr('questionHint', lab.lang)),
+            decoration: InputDecoration(
+              labelText: tr('questionHint', lab.lang),
+            ),
             onSubmitted: _ask,
           ),
           if (lab.busy) const LinearProgressIndicator(),
@@ -141,18 +163,31 @@ class _HomeScreenState extends State<HomeScreen> {
           _card(
             tr('cardRecords', lab.lang),
             Icons.folder,
-            () => Navigator.push(context, MaterialPageRoute(builder: (_) => RecordsScreen(lab))),
+            () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => RecordsScreen(lab)),
+            ),
           ),
           if (_recordings.isNotEmpty)
             _card(tr('replayButton', lab.lang), Icons.replay, () {
               lab.start(Experiment.pendulum);
-              Navigator.push(context, MaterialPageRoute(builder: (_) => RunScreen(lab, replay: _recordings)));
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => RunScreen(lab, replay: _recordings),
+                ),
+              );
             }),
           const SizedBox(height: 12),
           Text(
-            lab.aiProblem == null ? aiOnline(lab.llm.name, lab.lang) : tr('ai_${lab.aiProblem!.name}', lab.lang),
+            lab.aiProblem == null
+                ? aiOnline(lab.llm.name, lab.lang)
+                : tr('ai_${lab.aiProblem!.name}', lab.lang),
           ),
-          Text(tr('aiNotice', lab.lang), style: Theme.of(context).textTheme.bodySmall),
+          Text(
+            tr('aiNotice', lab.lang),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ],
       ),
     ),
@@ -170,7 +205,9 @@ class RecordsScreen extends StatelessWidget {
       s.plot,
       recordPlotAfter(s),
     );
-    await SharePlus.instance.share(ShareParams(files: [XFile(path, mimeType: 'application/pdf')]));
+    await SharePlus.instance.share(
+      ShareParams(files: [XFile(path, mimeType: 'application/pdf')]),
+    );
   }
 
   @override
@@ -191,7 +228,8 @@ class RecordsScreen extends StatelessWidget {
                 onPressed: () => _share(s),
               ),
             ),
-          if (snap.data?.isEmpty ?? false) ListTile(title: Text(tr('noRecords', lab.lang))),
+          if (snap.data?.isEmpty ?? false)
+            ListTile(title: Text(tr('noRecords', lab.lang))),
         ],
       ),
     ),

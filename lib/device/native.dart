@@ -25,20 +25,29 @@ class Native {
   });
 
   /// [t, bx, by, bz, ax, ay, az]
-  Stream<List<double>> field() => _field.receiveBroadcastStream().map((e) => e as Float64List);
-  Stream<int> thermal() => _thermal.receiveBroadcastStream().map((e) => e as int);
+  Stream<List<double>> field() =>
+      _field.receiveBroadcastStream().map((e) => e as Float64List);
+  Stream<int> thermal() =>
+      _thermal.receiveBroadcastStream().map((e) => e as int);
 
-  Future<bool> requestCamera() async => await _device.invokeMethod<bool>('requestCamera') ?? false;
-  Future<void> startRun({required bool eyesFree}) => _device.invokeMethod('startRun', {'eyesFree': eyesFree});
+  Future<bool> requestCamera() async =>
+      await _device.invokeMethod<bool>('requestCamera') ?? false;
+  Future<void> startRun({required bool eyesFree}) =>
+      _device.invokeMethod('startRun', {'eyesFree': eyesFree});
   Future<void> stopRun() => _device.invokeMethod('stopRun');
   Future<void> dim(bool on) => _device.invokeMethod('dim', {'on': on});
   Future<void> calibrateColour() => _device.invokeMethod('calibrateColour');
-  Future<bool> rawField() async => await _device.invokeMethod<bool>('rawField') ?? false;
-  Future<String> writePdf(String title, List<List<String>> sections, List<double> plot, int plotAfter) async =>
-      (await _device.invokeMethod<String>('writePdf', {
-        'title': title,
-        'sections': sections,
-        'plot': plot,
-        'plotAfter': plotAfter,
-      }))!;
+  Future<bool> rawField() async =>
+      await _device.invokeMethod<bool>('rawField') ?? false;
+  Future<String> writePdf(
+    String title,
+    List<List<String>> sections,
+    List<double> plot,
+    int plotAfter,
+  ) async => (await _device.invokeMethod<String>('writePdf', {
+    'title': title,
+    'sections': sections,
+    'plot': plot,
+    'plotAfter': plotAfter,
+  }))!;
 }

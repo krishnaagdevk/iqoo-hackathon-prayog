@@ -1,4 +1,13 @@
-enum SetupIssue { bobNotFound, tooDark, phoneTilted, swingTooWide, offCentre, bobLost, tooFewPeriods, lengthLooksWrong }
+enum SetupIssue {
+  bobNotFound,
+  tooDark,
+  phoneTilted,
+  swingTooWide,
+  offCentre,
+  bobLost,
+  tooFewPeriods,
+  lengthLooksWrong,
+}
 
 /// Live checks before a run. [bobXNorm] is -0.5..0.5 across the frame.
 List<SetupIssue> checkPendulumSetup({

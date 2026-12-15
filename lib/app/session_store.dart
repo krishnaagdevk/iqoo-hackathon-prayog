@@ -20,10 +20,12 @@ class Session {
   });
   final DateTime when;
   final String title, question;
-  final List<String> lines; // result lines: measured numbers and fixed sentences
+  final List<String>
+  lines; // result lines: measured numbers and fixed sentences
   final List<double> plot;
   final String lang, aim, method, conclusion, aiSummary, model;
-  final List<List<String>> rows; // one per run: length, period, g or the reason it failed
+  final List<List<String>>
+  rows; // one per run: length, period, g or the reason it failed
 
   Map<String, dynamic> toJson() => {
     'when': when.toIso8601String(),
@@ -50,7 +52,8 @@ class Session {
     aim: j['aim'] as String? ?? '',
     method: j['method'] as String? ?? '',
     rows: [
-      for (final r in (j['rows'] as List? ?? const [])) List<String>.from(r as List),
+      for (final r in (j['rows'] as List? ?? const []))
+        List<String>.from(r as List),
     ],
     conclusion: j['conclusion'] as String? ?? '',
     aiSummary: j['aiSummary'] as String? ?? '',
@@ -64,7 +67,9 @@ class SessionStore {
 
   Future<void> save(Session s) async {
     final d = await dir();
-    final file = File('${d.path}/session-${s.when.millisecondsSinceEpoch}.json');
+    final file = File(
+      '${d.path}/session-${s.when.millisecondsSinceEpoch}.json',
+    );
     final tmp = File('${file.path}.tmp');
     await tmp.writeAsString(jsonEncode(s.toJson()), flush: true);
     await tmp.rename(file.path);
@@ -75,7 +80,11 @@ class SessionStore {
     await for (final f in (await dir()).list()) {
       if (f is! File || !f.path.endsWith('.json')) continue;
       try {
-        out.add(Session.fromJson(jsonDecode(await f.readAsString()) as Map<String, dynamic>));
+        out.add(
+          Session.fromJson(
+            jsonDecode(await f.readAsString()) as Map<String, dynamic>,
+          ),
+        );
       } catch (_) {
         // A damaged file must not hide the others.
       }
@@ -93,7 +102,10 @@ List<List<String>> recordSections(Session s) {
     [tr('pdfAim', l), or(s.aim)],
     [tr('pdfQuestion', l), or(s.question)],
     [tr('pdfMethod', l), or(s.method)],
-    [tr('pdfRuns', l), s.rows.isEmpty ? '-' : s.rows.map((r) => r.join('   ')).join('\n')],
+    [
+      tr('pdfRuns', l),
+      s.rows.isEmpty ? '-' : s.rows.map((r) => r.join('   ')).join('\n'),
+    ],
     [tr('pdfResult', l), s.lines.isEmpty ? '-' : s.lines.join('\n')],
     [tr('pdfConclusion', l), or(s.conclusion)],
     [tr('pdfAi', l), or(s.aiSummary)],

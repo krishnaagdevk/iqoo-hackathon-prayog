@@ -25,7 +25,9 @@ void main() {
   test('records survive a damaged file', () async {
     final d = await Directory.systemTemp.createTemp();
     final store = SessionStore(() async => d);
-    await store.save(Session(DateTime(2026, 12, 16), 'लोलक', 'क्या?', ['g = 9.8'], [1, 2]));
+    await store.save(
+      Session(DateTime(2026, 12, 16), 'लोलक', 'क्या?', ['g = 9.8'], [1, 2]),
+    );
     await File('${d.path}/bad.json').writeAsString('{');
     final list = await store.list();
     expect(list, hasLength(1));
@@ -50,25 +52,43 @@ void main() {
 
   test('two runs without the model still reach a saved record', () async {
     final d = await Directory.systemTemp.createTemp();
-    final lab = LabController(Native(), FakeLlm(fail: const LlmException(LlmProblem.offline)), SilentVoice(), SessionStore(() async => d))
-      ..lang = 'en';
+    final lab = LabController(
+      Native(),
+      FakeLlm(fail: const LlmException(LlmProblem.offline)),
+      SilentVoice(),
+      SessionStore(() async => d),
+    )..lang = 'en';
     await lab.ask('Does a longer string make the swing slower?');
     for (final cm in [25.0, 100.0]) {
-      await lab.report(lab.addRun(cm, syntheticSwing(lengthM: cm / 100, ampDeg: 7)));
+      await lab.report(
+        lab.addRun(cm, syntheticSwing(lengthM: cm / 100, ampDeg: 7)),
+      );
     }
     expect(lab.basicMode, isTrue);
-    expect(lab.ledger.entries.where((e) => e.id == 'fit.n').single.value, closeTo(.5, .01));
+    expect(
+      lab.ledger.entries.where((e) => e.id == 'fit.n').single.value,
+      closeTo(.5, .01),
+    );
     expect(await lab.store.list(), hasLength(1));
   });
 
   Future<LabController> lab(FakeLlm llm, {DateTime Function()? now}) async {
     final d = await Directory.systemTemp.createTemp();
-    return LabController(Native(), llm, SilentVoice(), SessionStore(() async => d), now: now)..lang = 'en';
+    return LabController(
+      Native(),
+      llm,
+      SilentVoice(),
+      SessionStore(() async => d),
+      now: now,
+    )..lang = 'en';
   }
 
   test('one failure pauses AI for 30 seconds, then a working call clears the warning', () async {
     var clock = DateTime(2026, 12, 16, 10);
-    final llm = FakeLlm(fail: const LlmException(LlmProblem.offline), reply: {'experiment': 'pendulum'});
+    final llm = FakeLlm(
+      fail: const LlmException(LlmProblem.offline),
+      reply: {'experiment': 'pendulum'},
+    );
     final c = await lab(llm, now: () => clock);
     await c.ask('pendulum');
     expect(c.aiProblem, LlmProblem.offline);
@@ -107,18 +127,26 @@ void main() {
     expect(c.tooHot, isTrue);
   });
 
-  Future<LabController> twoRuns(FakeLlm llm, {double secondEntered = 100}) async {
+  Future<LabController> twoRuns(
+    FakeLlm llm, {
+    double secondEntered = 100,
+  }) async {
     final c = await lab(llm);
     await c.ask('pendulum');
     await c.report(c.addRun(25, syntheticSwing(lengthM: .25, ampDeg: 7)));
-    await c.report(c.addRun(secondEntered, syntheticSwing(lengthM: 1, ampDeg: 5)));
+    await c.report(
+      c.addRun(secondEntered, syntheticSwing(lengthM: 1, ampDeg: 5)),
+    );
     return c;
   }
 
-  bool has(LabController c, String id) => c.ledger.entries.any((e) => e.id == id);
+  bool has(LabController c, String id) =>
+      c.ledger.entries.any((e) => e.id == id);
 
   test('AI can ask for one repeat, and only one', () async {
-    final llm = FakeLlm(reply: {'experiment': 'pendulum', 'tool': 'checkSetup'});
+    final llm = FakeLlm(
+      reply: {'experiment': 'pendulum', 'tool': 'checkSetup'},
+    );
     final c = await twoRuns(llm);
     expect(c.wantsRun, isTrue);
     expect(c.finished, isFalse);
@@ -129,7 +157,9 @@ void main() {
   });
 
   test('AI can skip the comparison', () async {
-    final c = await twoRuns(FakeLlm(reply: {'experiment': 'pendulum', 'tool': 'saveRecord'}));
+    final c = await twoRuns(
+      FakeLlm(reply: {'experiment': 'pendulum', 'tool': 'saveRecord'}),
+    );
     expect(c.state.name, 'saved');
     expect(has(c, 'fit.n'), isTrue);
     expect(has(c, 'g.mean'), isFalse);
@@ -139,7 +169,10 @@ void main() {
     final c = await twoRuns(FakeLlm(ready: false));
     expect(c.state.name, 'saved');
     expect(has(c, 'g.mean'), isTrue);
-    expect(c.said.join(' '), anyOf(contains(tr('rulerMain', 'en')), contains(tr('timingMain', 'en'))));
+    expect(
+      c.said.join(' '),
+      anyOf(contains(tr('rulerMain', 'en')), contains(tr('timingMain', 'en'))),
+    );
   });
 
   test('runs that disagree are not averaged', () async {
@@ -148,32 +181,58 @@ void main() {
     expect(has(c, 'g.mean'), isFalse);
   });
 
-  test('replay gives the same result as a live run on the same samples', () async {
-    final data = syntheticSwing(lengthM: .5, ampDeg: 7);
-    final a = await lab(FakeLlm(ready: false));
-    final live = a.addRun(50, data);
-    final b = await lab(FakeLlm(ready: false));
-    final replayed = await b.replay(Recording(.5, .04, data), speed: double.infinity);
-    expect(replayed.g!.value, live.g!.value);
-    expect(b.isReplay, isTrue);
-    expect(a.isReplay, isFalse);
-  });
+  test(
+    'replay gives the same result as a live run on the same samples',
+    () async {
+      final data = syntheticSwing(lengthM: .5, ampDeg: 7);
+      final a = await lab(FakeLlm(ready: false));
+      final live = a.addRun(50, data);
+      final b = await lab(FakeLlm(ready: false));
+      final replayed = await b.replay(
+        Recording(.5, .04, data),
+        speed: double.infinity,
+      );
+      expect(replayed.g!.value, live.g!.value);
+      expect(b.isReplay, isTrue);
+      expect(a.isReplay, isFalse);
+    },
+  );
 
   test('a replay is labelled in the audit log and the saved title, even after a live run', () async {
     final d = await Directory.systemTemp.createTemp();
-    final c = LabController(Native(), FakeLlm(ready: false), SilentVoice(), SessionStore(() async => d))..lang = 'en';
+    final c = LabController(
+      Native(),
+      FakeLlm(ready: false),
+      SilentVoice(),
+      SessionStore(() async => d),
+    )..lang = 'en';
     await c.ask('pendulum');
-    final r1 = await c.replay(Recording(.25, .04, syntheticSwing(lengthM: .25, ampDeg: 7)), speed: double.infinity);
+    final r1 = await c.replay(
+      Recording(.25, .04, syntheticSwing(lengthM: .25, ampDeg: 7)),
+      speed: double.infinity,
+    );
     await c.report(r1);
-    expect(c.ledger.events.any((e) => e.detail.contains('REPLAY') && e.detail.contains('measure_pendulum')), isTrue);
-    await c.report(c.addRun(100, syntheticSwing(lengthM: 1, ampDeg: 5))); // live, same session
+    expect(
+      c.ledger.events.any(
+        (e) =>
+            e.detail.contains('REPLAY') &&
+            e.detail.contains('measure_pendulum'),
+      ),
+      isTrue,
+    );
+    await c.report(
+      c.addRun(100, syntheticSwing(lengthM: 1, ampDeg: 5)),
+    ); // live, same session
     expect(c.isReplay, isTrue);
     expect((await c.store.list()).single.title, endsWith('(REPLAY)'));
   });
 
   test('a new experiment is not a replay', () async {
     final c = await lab(FakeLlm(ready: false));
-    await c.replay(Recording(.25, .04, syntheticSwing(lengthM: .25, ampDeg: 7)), speed: double.infinity);
+    await c.replay(
+      Recording(.25, .04, syntheticSwing(lengthM: .25, ampDeg: 7)),
+      speed: double.infinity,
+    );
     c.start(Experiment.pendulum);
     expect(c.isReplay, isFalse);
   });

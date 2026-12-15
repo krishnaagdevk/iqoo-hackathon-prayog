@@ -4,7 +4,13 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 /// Why listening gave nothing. Each has its own sentence for the user.
-enum VoiceProblem { noPermission, noLanguagePack, notAvailable, noSpeech, failed }
+enum VoiceProblem {
+  noPermission,
+  noLanguagePack,
+  notAvailable,
+  noSpeech,
+  failed,
+}
 
 /// On-device speech only. Every failure is reported with a reason: taps and typing always work.
 class Voice {
@@ -25,8 +31,12 @@ class Voice {
   static VoiceProblem problemFor(String error) {
     if (error.contains('permission')) return VoiceProblem.noPermission;
     if (error.contains('language')) return VoiceProblem.noLanguagePack;
-    if (error.contains('no_match') || error.contains('speech_timeout')) return VoiceProblem.noSpeech;
-    if (error.contains('not_available') || error.contains('recognizer_busy')) return VoiceProblem.notAvailable;
+    if (error.contains('no_match') || error.contains('speech_timeout')) {
+      return VoiceProblem.noSpeech;
+    }
+    if (error.contains('busy') || error.contains('client')) {
+      return VoiceProblem.notAvailable;
+    }
     return VoiceProblem.failed;
   }
 
@@ -35,7 +45,9 @@ class Voice {
     try {
       return _ready = await _stt.initialize(
         onStatus: (s) {
-          if (s == 'done' || s == 'notListening') _finish();
+          // 'notListening' also fires at the very start, before any error
+          // arrives, so only 'done' ends a session.
+          if (s == 'done') _finish();
         },
         onError: (e) {
           lastError = e.errorMsg;
@@ -50,16 +62,23 @@ class Voice {
   }
 
   void _finish() {
-    if (_heard?.isCompleted == false) _heard!.complete(_words.isEmpty ? null : _words);
+    if (_heard?.isCompleted == false) {
+      _heard!.complete(_words.isEmpty ? null : _words);
+    }
   }
 
   /// Listens until the person stops talking or [finish] is called. [onPartial] gets the words so far.
-  Future<String?> listen({required String lang, void Function(String)? onPartial}) async {
+  Future<String?> listen({
+    required String lang,
+    void Function(String)? onPartial,
+  }) async {
     await stop();
     lastProblem = null;
     lastError = '';
     if (!await init()) {
-      lastProblem = await _stt.hasPermission ? VoiceProblem.notAvailable : VoiceProblem.noPermission;
+      lastProblem = await _stt.hasPermission
+          ? VoiceProblem.notAvailable
+          : VoiceProblem.noPermission;
       return null;
     }
     _words = '';
@@ -83,7 +102,10 @@ class Voice {
       lastProblem = VoiceProblem.failed;
       _finish();
     }
-    final text = await _heard!.future.timeout(const Duration(seconds: 12), onTimeout: () => null);
+    final text = await _heard!.future.timeout(
+      const Duration(seconds: 12),
+      onTimeout: () => null,
+    );
     if (text == null) lastProblem ??= VoiceProblem.noSpeech;
     return text;
   }

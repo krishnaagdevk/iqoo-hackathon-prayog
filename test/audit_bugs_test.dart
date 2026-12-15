@@ -20,7 +20,10 @@ void main() {
   test('a real number from the wrong run is blocked', () {
     expect(checkSentence('The 25 cm string took 2.01 s', two).ok, isFalse);
     expect(checkSentence('The 25 cm string took 1.00 s', two).ok, isTrue);
-    expect(checkSentence('1.00 s for 25 cm and 2.01 s for 100 cm', two).ok, isTrue);
+    expect(
+      checkSentence('1.00 s for 25 cm and 2.01 s for 100 cm', two).ok,
+      isTrue,
+    );
   });
   test('a swinging ball still counts as centred', () {
     final c = CentreTracker();
@@ -36,7 +39,11 @@ void main() {
   });
   test('an AI failure while planning is reported, not hidden', () async {
     Object? why;
-    await planQuestion('pendulum', FakeLlm(fail: const LlmException(LlmProblem.offline)), onError: (e) => why = e);
+    await planQuestion(
+      'pendulum',
+      FakeLlm(fail: const LlmException(LlmProblem.offline)),
+      onError: (e) => why = e,
+    );
     expect(why.toString(), contains('offline'));
   });
 }

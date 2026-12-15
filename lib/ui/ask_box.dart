@@ -35,7 +35,10 @@ class _AskBoxState extends State<AskBox> {
           maxLength: 300,
           enabled: !lab.answering,
           onSubmitted: _send,
-          decoration: InputDecoration(labelText: tr('askHint', lab.lang), counterText: ''),
+          decoration: InputDecoration(
+            labelText: tr('askHint', lab.lang),
+            counterText: '',
+          ),
         ),
       ),
       IconButton(
@@ -55,7 +58,9 @@ List<Widget> sayCards(LabController lab) => [
       child: ListTile(
         leading: Icon(lab.saidAi[i] ? Icons.smart_toy : Icons.straighten),
         title: Text(lab.said[i]),
-        subtitle: Text(tr(lab.saidAi[i] ? 'labelAi' : 'labelMeasured', lab.lang)),
+        subtitle: Text(
+          tr(lab.saidAi[i] ? 'labelAi' : 'labelMeasured', lab.lang),
+        ),
       ),
     ),
 ];

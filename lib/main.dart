@@ -25,10 +25,6 @@ void main() {
   );
   native.thermal().listen((s) => lab.thermalStatus = s, onError: (_) {});
   runApp(
-    MaterialApp(
-      title: 'Prayog',
-      theme: prayogTheme(),
-      home: HomeScreen(lab),
-    ),
+    MaterialApp(title: 'Prayog', theme: prayogTheme(), home: HomeScreen(lab)),
   );
 }

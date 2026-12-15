@@ -20,7 +20,9 @@ ExperimentPlan _planFor(Experiment e) => ExperimentPlan(e, switch (e) {
 ExperimentPlan planByKeywords(String q) {
   final s = q.toLowerCase();
   bool any(List<String> words) => words.any(s.contains);
-  if (any(['magnet', 'chumbak', 'चुंबक', 'चुम्बक'])) return _planFor(Experiment.magnet);
+  if (any(['magnet', 'chumbak', 'चुंबक', 'चुम्बक'])) {
+    return _planFor(Experiment.magnet);
+  }
   if (any([
     'pendulum',
     'swing',
@@ -44,7 +46,11 @@ ExperimentPlan planByKeywords(String q) {
   return _planFor(Experiment.unsupported);
 }
 
-Future<ExperimentPlan> planQuestion(String q, Llm llm, {void Function(Object)? onError}) async {
+Future<ExperimentPlan> planQuestion(
+  String q,
+  Llm llm, {
+  void Function(Object)? onError,
+}) async {
   try {
     final r = await llm
         .json(
@@ -79,7 +85,12 @@ Tool defaultTool(Set<Tool> allowed) => [
   Tool.checkSetup,
 ].firstWhere(allowed.contains, orElse: () => allowed.first);
 
-Future<Tool> nextTool(Set<Tool> allowed, String context, Llm llm, {void Function(Object)? onError}) async {
+Future<Tool> nextTool(
+  Set<Tool> allowed,
+  String context,
+  Llm llm, {
+  void Function(Object)? onError,
+}) async {
   final fallback = defaultTool(allowed);
   if (allowed.length == 1) return allowed.first;
   try {
@@ -108,9 +119,15 @@ Future<Tool> nextTool(Set<Tool> allowed, String context, Llm llm, {void Function
 final _sentenceEnd = RegExp(r'[?!।\n]|\.(?=[^\d])');
 
 /// The model's explanation, or its answer to [question], sentence by sentence, only what passes the firewall.
-Stream<String> explain(Ledger l, String lang, Llm llm, {String? question}) async* {
+Stream<String> explain(
+  Ledger l,
+  String lang,
+  Llm llm, {
+  String? question,
+}) async* {
   final facts = [
-    for (final e in l.entries) '${e.source == 'fit' ? '' : '${e.source} '}${e.label}: ${_fmt(e.value)} ${e.unit}',
+    for (final e in l.entries)
+      '${e.source == 'fit' ? '' : '${e.source} '}${e.label}: ${_fmt(e.value)} ${e.unit}',
   ].join('; ');
   final system =
       'You explain a school physics result to a Class XI student in ${lang == 'hi' ? 'Hindi' : 'English'}. '
@@ -131,7 +148,15 @@ Stream<String> explain(Ledger l, String lang, Llm llm, {String? question}) async
     return tr('removed', lang);
   }
 
-  await for (final token in llm.text(system, question == null ? facts : 'Measured: $facts\nStudent asks: $question').timeout(const Duration(seconds: 30))) {
+  await for (final token
+      in llm
+          .text(
+            system,
+            question == null
+                ? facts
+                : 'Measured: $facts\nStudent asks: $question',
+          )
+          .timeout(const Duration(seconds: 30))) {
     buffer += token;
     Match? end;
     while ((end = _sentenceEnd.firstMatch(buffer)) != null) {
@@ -145,4 +170,6 @@ Stream<String> explain(Ledger l, String lang, Llm llm, {String? question}) async
   if (buffer.trim().length > 1) yield check(buffer.trim());
 }
 
-String _fmt(double v) => v.abs() >= 100 ? v.toStringAsFixed(0) : v.toStringAsFixed(v.abs() < 1 ? 3 : 2);
+String _fmt(double v) => v.abs() >= 100
+    ? v.toStringAsFixed(0)
+    : v.toStringAsFixed(v.abs() < 1 ? 3 : 2);
