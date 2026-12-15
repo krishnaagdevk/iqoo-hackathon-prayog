@@ -84,10 +84,39 @@ const _units = <String, String>{
   's': 's',
   '%': '%',
   '°': '°',
+  'सेमी': 'cm',
+  'मीटर': 'm',
+  // Units nothing here is measured in, so a number carrying one matches no entry.
+  'kg': 'kg',
+  'km': 'km',
+  'mm': 'mm',
+  'ms': 'ms',
+  'minutes': 'min',
+  'Hz': 'Hz',
+  'किलो': 'kg',
+  'g': 'g',
+  'N': 'N',
+  'T': 'T',
 };
 
+// After a bare 1 to 4, these make it a count rather than a measurement.
+const _counted = {
+  'length', 'lengths', 'string', 'strings', 'run', 'runs', 'experiment', 'experiments', 'distance', 'distances',
+  'reading', 'readings', 'measurement', 'measurements',
+  'लंबाई', 'लंबाइयाँ', 'डोरी', 'डोरियाँ', 'डोरियों', 'माप', 'प्रयोग', 'दूरी', 'दूरियाँ',
+};
+final _nextWord = RegExp(r'\s*([A-Za-z\u0900-\u0963\u0966-\u097F]+)');
+final _lastWord = RegExp(r'([A-Za-z\u0900-\u0963\u0966-\u097F]+)\s*$');
+
+/// "2 lengths", "run 1": counting, not a claim about a measured value.
+bool _isCount(String s, RegExpMatch m) {
+  final next = _nextWord.matchAsPrefix(s, m.end)?[1]?.toLowerCase();
+  final last = _lastWord.firstMatch(s.substring(0, m.start))?[1]?.toLowerCase();
+  return _counted.contains(next) || last == 'run' || last == 'माप';
+}
+
 final _number = RegExp(r'(?<![\d.])(?:(?<=^|[\s(=:])-)?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?');
-final _letter = RegExp(r'[A-Za-zऀ-ॿ]');
+final _letter = RegExp(r'[A-Za-z\u0900-\u0963\u0966-\u097F]'); // not the danda
 
 String _normalise(String s) {
   var out = s.replaceAllMapped(RegExp('[०-९]'), (m) => '${m[0]!.codeUnitAt(0) - 0x0966}');
@@ -133,7 +162,7 @@ Verdict checkSentence(String sentence, List<LedgerEntry> ledger) {
     if (unit == null && i + 1 < matches.length && s.substring(m.end, matches[i + 1].start).trim() == '±') {
       unit = _unitAt(s, matches[i + 1].end);
     }
-    if (unit == null && n >= 1 && n <= 4 && !text.contains('.')) continue; // "2 lengths"
+    if (unit == null && n >= 1 && n <= 4 && !text.contains('.') && _isCount(s, m)) continue;
     final dot = text.indexOf('.');
     final decimals = dot < 0 ? 0 : text.substring(dot + 1).split(RegExp('[eE]')).first.length;
     final tolerance = 0.5 * pow(10, -decimals);

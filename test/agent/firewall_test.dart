@@ -19,6 +19,13 @@ void main() {
       'g का मान ९.८ m/s² है',
       'We used 2 lengths',
       'Longer string, slower swing',
+      'We did 2 runs',
+      'In run 1 the swing was faster',
+      'हमने 2 माप लिए।',
+      '2 डोरियों की तुलना',
+      'The exponent is 0.50',
+      'समय 2.01 सेकंड।',
+      'लंबाई 100 सेमी थी',
     ]) {
       expect(checkSentence(ok, ledger).ok, isTrue, reason: ok);
     }
@@ -35,6 +42,13 @@ void main() {
       'about 1e3 times',
       'accuracy was 99%',
       'g is 2.01',
+      'g is 2',
+      'g = 3',
+      'g का मान 2 है',
+      'It was 4 times slower',
+      'The period was 2',
+      '0.5 kg',
+      '9.79 km',
     ]) {
       expect(checkSentence(bad, ledger).ok, isFalse, reason: bad);
     }
