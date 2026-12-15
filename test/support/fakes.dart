@@ -7,6 +7,8 @@ class FakeLlm implements Llm {
   bool failLoad;
   int jsonCalls = 0;
   @override
+  String get name => 'Fake';
+  @override
   bool get isReady => !failLoad;
   @override
   Future<void> load() async {

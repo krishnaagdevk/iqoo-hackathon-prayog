@@ -112,12 +112,18 @@ String? _unitAt(String s, int from) {
   return null;
 }
 
+bool _close(double n, double value, double tolerance) {
+  final diff = (n - value).abs();
+  return value == 0 ? diff == 0 : diff <= tolerance + 1e-12 && diff / value.abs() <= 0.01;
+}
+
 /// True only if every number in [sentence] matches a measured value (and unit).
 Verdict checkSentence(String sentence, List<LedgerEntry> ledger) {
   if (sentence.trim().isEmpty) return const Verdict(false, []);
   final s = _normalise(sentence);
   final matches = _number.allMatches(s).toList();
   final bad = <String>[];
+  final found = <(String, List<LedgerEntry>)>[];
   for (var i = 0; i < matches.length; i++) {
     final m = matches[i];
     final text = m[0]!;
@@ -131,12 +137,27 @@ Verdict checkSentence(String sentence, List<LedgerEntry> ledger) {
     final dot = text.indexOf('.');
     final decimals = dot < 0 ? 0 : text.substring(dot + 1).split(RegExp('[eE]')).first.length;
     final tolerance = 0.5 * pow(10, -decimals);
-    final found = ledger.any((e) {
-      final diff = (n - e.value).abs();
-      final close = e.value == 0 ? diff == 0 : diff <= tolerance + 1e-12 && diff / e.value.abs() <= 0.01;
-      return close && (unit ?? '') == e.unit;
-    });
-    if (!found) bad.add(unit == null ? text : '$text $unit');
+    final hits = [
+      for (final e in ledger)
+        if ((unit ?? '') == e.unit && _close(n, e.value, tolerance)) e,
+    ];
+    final shown = unit == null ? text : '$text $unit';
+    hits.isEmpty ? bad.add(shown) : found.add((shown, hits));
+  }
+  // If the sentence names one string length, its other numbers must come from that run.
+  final lengths = {
+    for (final (_, hits) in found)
+      for (final e in hits)
+        if (e.id.endsWith('.l')) e.value,
+  };
+  if (lengths.length == 1) {
+    final runs = {
+      for (final e in ledger)
+        if (e.id.endsWith('.l') && e.value == lengths.single) e.source,
+    };
+    for (final (shown, hits) in found) {
+      if (!hits.any((e) => runs.contains(e.source) || !e.source.startsWith('run'))) bad.add(shown);
+    }
   }
   return Verdict(bad.isEmpty, bad);
 }

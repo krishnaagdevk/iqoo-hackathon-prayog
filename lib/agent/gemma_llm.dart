@@ -19,6 +19,9 @@ class GemmaLlm implements Llm {
   String backend = '';
 
   @override
+  String get name => 'Gemma 4 E2B${backend.isEmpty ? '' : ' ($backend)'}';
+
+  @override
   bool get isReady => _model != null;
 
   @override

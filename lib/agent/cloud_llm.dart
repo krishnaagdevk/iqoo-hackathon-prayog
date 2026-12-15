@@ -11,6 +11,9 @@ class CloudLlm implements Llm {
   final Uri url;
 
   @override
+  String get name => 'Cloud test: $model';
+
+  @override
   bool get isReady => key.isNotEmpty;
 
   @override

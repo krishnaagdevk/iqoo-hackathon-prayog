@@ -30,6 +30,26 @@ Measured gravity({
   return Measured(g, g * sqrt(rl * rl + rt * rt), 'm/s²');
 }
 
+/// Weighted mean of several g values.
+Measured combine(List<Measured> all) {
+  var w = 0.0, sum = 0.0;
+  for (final m in all) {
+    final k = 1 / (m.sigma * m.sigma);
+    w += k;
+    sum += k * m.value;
+  }
+  return Measured(sum / w, 1 / sqrt(w), all.first.unit);
+}
+
+/// How much of the uncertainty in g comes from the ruler, 0..1. The rest is timing.
+double lengthShare(double lengthM, PeriodFit fit) {
+  final l = sigmaLength / lengthM, t = 2 * fit.sigma / fit.period;
+  return l * l / (l * l + t * t);
+}
+
+/// Assumed ruler error, metres.
+const sigmaLength = 0.002;
+
 RunResult analysePendulum(String id, List<Sample> s, {required double lengthM, double bobDiameterM = 0.04}) {
   final good = [
     for (final p in s)
@@ -61,7 +81,7 @@ RunResult analysePendulum(String id, List<Sample> s, {required double lengthM, d
   final angleDeg = angle * 180 / pi;
   if (angleDeg > 10) issues.add(SetupIssue.swingTooWide);
 
-  final g = gravity(lengthM: lengthM, sigmaLengthM: 0.002, fit: fit, angleRad: angle, bobDiameterM: bobDiameterM);
+  final g = gravity(lengthM: lengthM, sigmaLengthM: sigmaLength, fit: fit, angleRad: angle, bobDiameterM: bobDiameterM);
   if (g.value < 8.8 || g.value > 10.8) issues.add(SetupIssue.lengthLooksWrong);
 
   // A run with any problem reports no g, so there is no number to quote.

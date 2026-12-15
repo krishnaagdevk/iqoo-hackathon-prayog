@@ -44,7 +44,7 @@ ExperimentPlan planByKeywords(String q) {
   return _planFor(Experiment.unsupported);
 }
 
-Future<ExperimentPlan> planQuestion(String q, Llm llm) async {
+Future<ExperimentPlan> planQuestion(String q, Llm llm, {void Function(Object)? onError}) async {
   try {
     final r = await llm
         .json(
@@ -65,7 +65,8 @@ Future<ExperimentPlan> planQuestion(String q, Llm llm) async {
         )
         .timeout(const Duration(seconds: 8));
     return _planFor(Experiment.values.byName(r['experiment'] as String));
-  } catch (_) {
+  } catch (e) {
+    onError?.call(e);
     return planByKeywords(q);
   }
 }
@@ -101,9 +102,11 @@ Future<Tool> nextTool(Set<Tool> allowed, String context, Llm llm) async {
 // Split after ? ! । newline, or after a dot that is followed by a non-digit.
 final _sentenceEnd = RegExp(r'[?!।\n]|\.(?=[^\d])');
 
-/// The model's explanation, sentence by sentence, only what passes the firewall.
-Stream<String> explain(Ledger l, String lang, Llm llm) async* {
-  final facts = [for (final e in l.entries) '${e.label}: ${_fmt(e.value)} ${e.unit}'].join('; ');
+/// The model's explanation, or its answer to [question], sentence by sentence, only what passes the firewall.
+Stream<String> explain(Ledger l, String lang, Llm llm, {String? question}) async* {
+  final facts = [
+    for (final e in l.entries) '${e.source == 'fit' ? '' : '${e.source} '}${e.label}: ${_fmt(e.value)} ${e.unit}',
+  ].join('; ');
   final system =
       'You explain a school physics result to a Class XI student in ${lang == 'hi' ? 'Hindi' : 'English'}. '
       'At most 3 short sentences. Write digits, not number words. Put the unit after every measured number. '
@@ -122,7 +125,7 @@ Stream<String> explain(Ledger l, String lang, Llm llm) async* {
     return tr('removed', lang);
   }
 
-  await for (final token in llm.text(system, facts).timeout(const Duration(seconds: 30))) {
+  await for (final token in llm.text(system, question == null ? facts : 'Measured: $facts\nStudent asks: $question').timeout(const Duration(seconds: 30))) {
     buffer += token;
     Match? end;
     while ((end = _sentenceEnd.firstMatch(buffer)) != null) {
