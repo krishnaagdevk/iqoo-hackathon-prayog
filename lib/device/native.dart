@@ -46,7 +46,12 @@ class Native {
       'failed';
 
   Future<void> dim(bool on) => _device.invokeMethod('dim', {'on': on});
-  Future<void> calibrateColour() => _device.invokeMethod('calibrateColour');
+  /// True if a clear coloured ball was found in the middle and its colour saved.
+  Future<bool> calibrateColour() async =>
+      await _device
+          .invokeMethod<bool>('calibrateColour')
+          .timeout(const Duration(seconds: 3), onTimeout: () => false) ??
+      false;
   Future<bool> rawField() async =>
       await _device.invokeMethod<bool>('rawField') ?? false;
   Future<String> writePdf(

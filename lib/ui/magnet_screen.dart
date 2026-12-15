@@ -25,10 +25,10 @@ class _MagnetScreenState extends State<MagnetScreen> {
   bool _busy = false;
   String _message = '';
 
-  /// The step to do now: 1 find the sensor and baseline, 3 distances, 4 fit.
-  int get _step => lab.magnet.baseline == null
-      ? 1
-      : (lab.magnet.readings.length < 4 ? 3 : 4);
+  /// Which steps are current: 1 and 2 until the baseline is taken, then 3 for the distances, then 4.
+  bool _current(int i) => lab.magnet.baseline == null
+      ? i <= 2
+      : i == (lab.magnet.readings.length < 4 ? 3 : 4);
 
   @override
   void initState() {
@@ -108,7 +108,7 @@ class _MagnetScreenState extends State<MagnetScreen> {
           for (var i = 1; i <= 4; i++)
             ListTile(
               dense: true,
-              selected: i == _step,
+              selected: _current(i),
               selectedColor: Theme.of(context).colorScheme.primary,
               leading: CircleAvatar(radius: 14, child: Text('$i')),
               title: Text(tr('magnetStep$i', lab.lang)),

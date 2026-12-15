@@ -2,6 +2,7 @@ package com.prayog.lab
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.ByteBuffer
@@ -41,6 +42,23 @@ class CentroidTest {
         assertEquals(359f, b.x, 0.5f)
         assertEquals(200f, b.y, 0.5f)
     }
+
+    private fun patch(fill: (Int) -> Pair<Int, Int>): Pair<Int, Int>? {
+        val stride = 320
+        val u = ByteBuffer.allocate(stride * 240)
+        val v = ByteBuffer.allocate(stride * 240)
+        for (i in 0 until stride * 240) {
+            val (a, b) = fill(i)
+            u.put(i, a.toByte()); v.put(i, b.toByte())
+        }
+        return colourTarget(u, v, stride, 1, 160, 120)
+    }
+
+    @Test fun clearColourIsAccepted() = assertEquals(Pair(50, 150), patch { Pair(50, 150) })
+
+    @Test fun greyIsNotABall() = assertNull(patch { Pair(128, 128) })
+
+    @Test fun mixedColoursAreNotABall() = assertNull(patch { i -> if (i % 2 == 0) Pair(40, 200) else Pair(200, 40) })
 
     @Test fun tone() {
         assertEquals(440f, toneHz(0f), 0f)

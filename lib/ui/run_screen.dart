@@ -36,7 +36,7 @@ class RunScreen extends StatefulWidget {
 
 class _RunScreenState extends State<RunScreen> {
   late final _length = TextEditingController(text: _lengthText());
-  final _ball = TextEditingController(text: '4.0');
+  late final _ball = TextEditingController(text: lab.ballCm.toString());
   var _centre = CentreTracker();
   LabController get lab => widget.lab;
   StreamSubscription<Frame>? _frames;
@@ -52,6 +52,12 @@ class _RunScreenState extends State<RunScreen> {
   void initState() {
     super.initState();
     _open();
+  }
+
+  Future<void> _calibrate() async {
+    final ok = await lab.native.calibrateColour();
+    if (!mounted) return;
+    await lab.say(tr(ok ? 'calibrated' : 'calibrateFail', lab.lang), record: false);
   }
 
   bool get _live => _camera || widget.replay != null;
@@ -224,7 +230,7 @@ class _RunScreenState extends State<RunScreen> {
               tooltip: tr('calibrate', lab.lang),
               icon: const Icon(Icons.palette),
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              onPressed: _measuring ? null : lab.native.calibrateColour,
+              onPressed: _measuring ? null : _calibrate,
             ),
           IconButton(
             tooltip: tr('auditTip', lab.lang),
@@ -292,6 +298,7 @@ class _RunScreenState extends State<RunScreen> {
             ),
           ),
         if (_camera) Center(child: _previewBox),
+        const SizedBox(height: 16),
         if (!lab.finished) ...[
           TextField(
             controller: _length,
@@ -307,8 +314,11 @@ class _RunScreenState extends State<RunScreen> {
             controller: _ball,
             enabled: widget.replay == null,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: (_) =>
-                setState(() => lab.ballCm = _ballSize ?? lab.ballCm),
+            onChanged: (_) {
+              setState(() {});
+              final v = _ballSize;
+              if (v != null) lab.setBallCm(v);
+            },
             decoration: InputDecoration(
               labelText: tr('ballLabel', lab.lang),
               errorText: _ballSize == null ? tr('ballError', lab.lang) : null,
@@ -329,7 +339,7 @@ class _RunScreenState extends State<RunScreen> {
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           OutlinedButton(
-            onPressed: _measuring ? null : lab.native.calibrateColour,
+            onPressed: _measuring ? null : _calibrate,
             child: Text(tr('calibrateLong', lab.lang)),
           ),
           FilledButton(

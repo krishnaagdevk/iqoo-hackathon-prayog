@@ -56,3 +56,26 @@ private fun distance(u: ByteBuffer, v: ByteBuffer, i: Int, tu: Int, tv: Int): Fl
     val dv = (v.get(i).toInt() and 0xff) - tv
     return sqrt((du * du + dv * dv).toFloat())
 }
+
+/**
+ * The colour (U, V) of the 20 x 20 chroma patch around ([cx], [cy]), or null if it is not one clear colour:
+ * grey or white backgrounds and mixed patches are refused, so a failed calibration cannot ruin the old target.
+ */
+fun colourTarget(u: ByteBuffer, v: ByteBuffer, rowStride: Int, pixelStride: Int, cx: Int, cy: Int): Pair<Int, Int>? {
+    var su = 0.0; var sv = 0.0; var suu = 0.0; var svv = 0.0; var n = 0
+    for (y in cy - 10 until cy + 10) {
+        for (x in cx - 10 until cx + 10) {
+            val i = y * rowStride + x * pixelStride
+            val a = (u.get(i).toInt() and 0xff).toDouble()
+            val b = (v.get(i).toInt() and 0xff).toDouble()
+            su += a; sv += b; suu += a * a; svv += b * b; n++
+        }
+    }
+    val mu = su / n
+    val mv = sv / n
+    val sdU = sqrt(maxOf(suu / n - mu * mu, 0.0))
+    val sdV = sqrt(maxOf(svv / n - mv * mv, 0.0))
+    val saturation = sqrt((mu - 128) * (mu - 128) + (mv - 128) * (mv - 128))
+    if (sdU > 12 || sdV > 12 || saturation < 20) return null
+    return Pair(mu.toInt(), mv.toInt())
+}

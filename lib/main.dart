@@ -9,7 +9,7 @@ import 'device/voice.dart';
 import 'ui/home_screen.dart';
 import 'ui/theme.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final native = Native();
   // All three come from .env: flutter run --dart-define-from-file=.env
@@ -23,6 +23,7 @@ void main() {
     Voice(),
     SessionStore(getApplicationDocumentsDirectory),
   );
+  await lab.loadSettings();
   native.thermal().listen((s) => lab.thermalStatus = s, onError: (_) {});
   runApp(
     MaterialApp(title: 'Prayog', theme: prayogTheme(), home: HomeScreen(lab)),

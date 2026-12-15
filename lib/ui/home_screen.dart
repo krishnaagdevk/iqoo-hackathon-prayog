@@ -61,7 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _card(String label, IconData icon, VoidCallback onPressed) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: FilledButton.tonalIcon(
-      onPressed: onPressed,
+      onPressed: lab.busy ? null : onPressed,
       icon: Icon(icon),
       label: Text(label),
       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),

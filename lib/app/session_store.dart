@@ -69,6 +69,21 @@ class SessionStore {
   SessionStore(this.dir);
   final Future<Directory> Function() dir;
 
+  /// Small settings (language, ball size) in one file next to the records.
+  Future<Map<String, dynamic>> readPrefs() async {
+    try {
+      final f = File('${(await dir()).path}/prefs.txt');
+      return jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> writePrefs(Map<String, dynamic> prefs) async {
+    final f = File('${(await dir()).path}/prefs.txt');
+    await f.writeAsString(jsonEncode(prefs), flush: true);
+  }
+
   Future<void> save(Session s) async {
     final d = await dir();
     final file = File(

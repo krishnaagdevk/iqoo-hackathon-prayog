@@ -33,8 +33,12 @@ class FakeNative extends Native {
   Future<void> startRun({required bool eyesFree}) async => calls.add('start');
   @override
   Future<void> stopRun() async => calls.add('stop');
+  bool calibrateResult = true;
   @override
-  Future<void> calibrateColour() async => calls.add('calibrate');
+  Future<bool> calibrateColour() async {
+    calls.add('calibrate');
+    return calibrateResult;
+  }
 
   /// One frame of a 640 px wide picture.
   void frame(double t, double xNorm, {bool visible = true}) => bobs.add(

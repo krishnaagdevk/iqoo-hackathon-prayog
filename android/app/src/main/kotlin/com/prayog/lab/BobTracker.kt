@@ -64,7 +64,13 @@ class BobTracker(private val context: Context, private val owner: LifecycleOwner
         feedback.stop()
     }
 
-    fun calibrateColour() { calibrate = true }
+    @Volatile private var calibrateDone: ((Boolean) -> Unit)? = null
+
+    /** [done] is told, on the main thread, whether a clear colour was found and kept. */
+    fun calibrateColour(done: (Boolean) -> Unit) {
+        calibrateDone = done
+        calibrate = true
+    }
 
     private fun lock(on: Boolean) {
         camera?.let {
@@ -127,17 +133,14 @@ class BobTracker(private val context: Context, private val owner: LifecycleOwner
             val (y, u, v) = Triple(it.planes[0], it.planes[1], it.planes[2])
             if (calibrate) {
                 calibrate = false
-                var su = 0; var sv = 0; var n = 0
-                for (cy in it.height / 4 - 10 until it.height / 4 + 10) {
-                    for (cx in it.width / 4 - 10 until it.width / 4 + 10) {
-                        val i = cy * u.rowStride + cx * u.pixelStride
-                        su += u.buffer.get(i).toInt() and 0xff
-                        sv += v.buffer.get(i).toInt() and 0xff
-                        n++
-                    }
+                val found = colourTarget(u.buffer, v.buffer, u.rowStride, u.pixelStride, it.width / 4, it.height / 4)
+                if (found != null) {
+                    targetU = found.first
+                    targetV = found.second
                 }
-                targetU = su / n
-                targetV = sv / n
+                val callback = calibrateDone
+                calibrateDone = null
+                if (callback != null) main.post { callback(found != null) }
             }
             val rotation = it.imageInfo.rotationDegrees
             val blob = centroid(y.buffer, u.buffer, v.buffer, it.width, it.height, y.rowStride, u.rowStride,

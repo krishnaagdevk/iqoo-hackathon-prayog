@@ -129,9 +129,31 @@ class LabController extends ChangeNotifier {
   bool get wantsRun =>
       !finished && (okRuns < plan.valuesCm.length || _repeatPending);
 
-  void setLang(String l) {
+  /// Language and ball size from the last launch. Damaged or missing settings are ignored.
+  Future<void> loadSettings() async {
+    final p = await store.readPrefs();
+    final l = p['lang'];
+    if (l == 'hi' || l == 'en') lang = l as String;
+    final b = p['ballCm'];
+    if (b is num && b >= 1 && b <= 8) ballCm = b.toDouble();
+    notifyListeners();
+  }
+
+  Future<void> _savePrefs() async {
+    try {
+      await store.writePrefs({'lang': lang, 'ballCm': ballCm});
+    } catch (_) {}
+  }
+
+  Future<void> setLang(String l) async {
     lang = l;
     notifyListeners();
+    await _savePrefs();
+  }
+
+  Future<void> setBallCm(double v) async {
+    ballCm = v;
+    await _savePrefs();
   }
 
   /// [record] false is for guidance, which is spoken and shown but not kept in the practical record.

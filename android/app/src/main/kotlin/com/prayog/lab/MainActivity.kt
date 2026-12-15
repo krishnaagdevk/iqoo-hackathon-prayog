@@ -60,7 +60,7 @@ class MainActivity : FlutterFragmentActivity() {
                 "voicePack" -> VoicePack.check(this, call.argument<String>("tag") ?: "hi-IN", result)
                 "downloadVoicePack" -> VoicePack.download(this, call.argument<String>("tag") ?: "hi-IN", result)
                 "dim" -> { setBrightness(call.argument<Boolean>("on") == true); result.success(null) }
-                "calibrateColour" -> { tracker.calibrateColour(); result.success(null) }
+                "calibrateColour" -> tracker.calibrateColour { ok -> result.success(ok) }
                 "rawField" -> result.success(field.isRaw)
                 "requestCamera" -> {
                     if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {

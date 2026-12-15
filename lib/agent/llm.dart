@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 /// Why an AI call did not work. Each has its own sentence for the user.
-enum LlmProblem { notSetUp, offline, badKey, badModel, limit, failed }
+enum LlmProblem { notSetUp, offline, slow, badKey, badModel, limit, failed }
 
 class LlmException implements Exception {
   const LlmException(this.problem, [this.detail = '']);
@@ -14,9 +14,8 @@ class LlmException implements Exception {
 
 LlmProblem problemOf(Object error) => switch (error) {
   LlmException e => e.problem,
-  SocketException() ||
-  HandshakeException() ||
-  TimeoutException() => LlmProblem.offline,
+  TimeoutException() => LlmProblem.slow,
+  SocketException() || HandshakeException() => LlmProblem.offline,
   _ => LlmProblem.failed,
 };
 

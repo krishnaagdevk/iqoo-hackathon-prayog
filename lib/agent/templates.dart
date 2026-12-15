@@ -14,6 +14,15 @@ const _t = <String, List<String>>{
     'No internet. Measuring still works, with fixed explanations.',
     'इंटरनेट नहीं है। माप फिर भी होगा, तय वाक्यों के साथ।',
   ],
+  'ai_slow': [
+    'The AI is taking too long. Using fixed explanations.',
+    'AI बहुत देर लगा रहा है। तय वाक्य इस्तेमाल हो रहे हैं।',
+  ],
+  'calibrated': ['Ball colour saved.', 'गेंद का रंग सहेज लिया।'],
+  'calibrateFail': [
+    "I can't find a clear coloured ball in the middle. Hold the ball in front of the camera on a plain background.",
+    'बीच में साफ़ रंग की गेंद नहीं दिख रही। गेंद को सादी पृष्ठभूमि पर कैमरे के सामने रखें।',
+  ],
   'ai_badKey': [
     'The AI key was refused. Check LLM_API_KEY in the .env file.',
     'AI की कुंजी स्वीकार नहीं हुई। .env फ़ाइल में LLM_API_KEY जाँचें।',
