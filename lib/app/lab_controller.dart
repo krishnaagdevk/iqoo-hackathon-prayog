@@ -44,6 +44,7 @@ class LabController extends ChangeNotifier {
   String lastResult = ''; // the last result sentence, for saying it again
   int _speaking = 0;
   bool get speaking => _speaking > 0;
+  String _fixedConclusion = '';
   bool isReplay = false; // stays true until the next experiment is started
   List<Sample> samples = [];
   List<double> plot = [];
@@ -169,6 +170,7 @@ class LabController extends ChangeNotifier {
     magnet = MagnetRun();
     state = LabState.setup;
     isReplay = false;
+    _fixedConclusion = '';
     _done.clear();
     _decisions = 0;
     _repeated = _repeatPending = false;
@@ -375,7 +377,10 @@ class LabController extends ChangeNotifier {
     ledger.add(LedgerEntry('fit.n', 'exponent of T against L', fit.exponent, '', 'fit'));
     _log('tool', 'fit(T ∝ L^n) n=${fit.exponent.toStringAsFixed(2)}');
     final slower = (good.last.lengthM - good.first.lengthM) * (good.last.period!.value - good.first.period!.value) > 0;
-    if (slower) await say(tr('longerSlower', lang));
+    if (slower) {
+      _fixedConclusion = tr('longerSlower', lang);
+      await say(_fixedConclusion);
+    }
   }
 
   Future<void> _compare() async {
@@ -406,11 +411,44 @@ class LabController extends ChangeNotifier {
         aiFailed(e);
       }
     }
+    final aiLines = [
+      for (var i = 0; i < said.length; i++)
+        if (saidAi[i]) said[i],
+    ];
+    final blocked = ledger.events.where((e) => e.kind == 'blocked').length;
+    final magnetic = plan.experiment == Experiment.magnet;
     await store.save(
-      Session(DateTime.now(), isReplay ? '$title (REPLAY)' : title, question, [
-        for (final e in ledger.entries) '${e.source}: ${e.label} = ${e.value.toStringAsFixed(3)} ${e.unit}',
-        ...said,
-      ], List.of(plot)),
+      Session(
+        DateTime.now(),
+        isReplay ? '$title (REPLAY)' : title,
+        question,
+        [
+          for (final e in ledger.entries) '${e.source}: ${e.label} = ${e.value.toStringAsFixed(3)} ${e.unit}',
+          for (var i = 0; i < said.length; i++)
+            if (!saidAi[i]) said[i],
+        ],
+        List.of(plot),
+        lang: lang,
+        aim: tr(magnetic ? 'aimMagnet' : 'aimPendulum', lang),
+        method: tr(magnetic ? 'methodMagnet' : 'methodPendulum', lang),
+        rows: magnetic
+            ? [
+                for (final r in magnet.readings) ['${r.cm.round()} cm', '${r.field.toStringAsFixed(1)} µT', ''],
+              ]
+            : [
+                for (final r in runs)
+                  [
+                    '${(r.lengthM * 100).round()} cm',
+                    r.period == null ? '-' : '${r.period!.value.toStringAsFixed(3)} s',
+                    r.ok
+                        ? 'g = ${r.g!.value.toStringAsFixed(2)} ± ${r.g!.sigma.toStringAsFixed(2)} m/s²'
+                        : r.issues.map((i) => issueText(i, lang)).join(' '),
+                  ],
+              ],
+        conclusion: aiLines.isNotEmpty ? aiLines.join(' ') : _fixedConclusion,
+        aiSummary: aiSummaryText(aiLines.length, blocked, lang),
+        model: aiLines.isEmpty ? '' : llm.name,
+      ),
     );
     _log('tool', 'save_record');
     state = LabState.saved;
@@ -430,7 +468,8 @@ class LabController extends ChangeNotifier {
     _log('tool', 'fit(B ∝ d^n) n=${fit.exponent.toStringAsFixed(2)}, raw sensor: ${await native.rawField()}');
     state = LabState.fitted;
     plot = [for (final r in magnet.readings) r.field];
-    await say('${magnetResult(exponent: fit.exponent, sigma: fit.sigma, lang: lang)} ${tr('fieldFalls', lang)}');
+    _fixedConclusion = tr('fieldFalls', lang);
+    await say('${magnetResult(exponent: fit.exponent, sigma: fit.sigma, lang: lang)} $_fixedConclusion');
     await explainAndSave('Magnet field');
   }
 

@@ -1,12 +1,29 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../agent/templates.dart';
+
 class Session {
-  Session(this.when, this.title, this.question, this.lines, this.plot);
+  Session(
+    this.when,
+    this.title,
+    this.question,
+    this.lines,
+    this.plot, {
+    this.lang = 'en',
+    this.aim = '',
+    this.method = '',
+    this.rows = const [],
+    this.conclusion = '',
+    this.aiSummary = '',
+    this.model = '',
+  });
   final DateTime when;
   final String title, question;
-  final List<String> lines;
+  final List<String> lines; // result lines: measured numbers and fixed sentences
   final List<double> plot;
+  final String lang, aim, method, conclusion, aiSummary, model;
+  final List<List<String>> rows; // one per run: length, period, g or the reason it failed
 
   Map<String, dynamic> toJson() => {
     'when': when.toIso8601String(),
@@ -14,6 +31,13 @@ class Session {
     'question': question,
     'lines': lines,
     'plot': plot,
+    'lang': lang,
+    'aim': aim,
+    'method': method,
+    'rows': rows,
+    'conclusion': conclusion,
+    'aiSummary': aiSummary,
+    'model': model,
   };
 
   factory Session.fromJson(Map<String, dynamic> j) => Session(
@@ -22,6 +46,15 @@ class Session {
     j['question'] as String,
     List<String>.from(j['lines'] as List),
     [for (final v in j['plot'] as List) (v as num).toDouble()],
+    lang: j['lang'] as String? ?? 'en',
+    aim: j['aim'] as String? ?? '',
+    method: j['method'] as String? ?? '',
+    rows: [
+      for (final r in (j['rows'] as List? ?? const [])) List<String>.from(r as List),
+    ],
+    conclusion: j['conclusion'] as String? ?? '',
+    aiSummary: j['aiSummary'] as String? ?? '',
+    model: j['model'] as String? ?? '',
   );
 }
 
@@ -50,3 +83,23 @@ class SessionStore {
     return out..sort((a, b) => b.when.compareTo(a.when));
   }
 }
+
+/// The practical record as [heading, text] sections, in the session's language.
+List<List<String>> recordSections(Session s) {
+  String or(String v) => v.isEmpty ? '-' : v;
+  final l = s.lang;
+  return [
+    [tr('pdfDate', l), s.when.toString().substring(0, 16)],
+    [tr('pdfAim', l), or(s.aim)],
+    [tr('pdfQuestion', l), or(s.question)],
+    [tr('pdfMethod', l), or(s.method)],
+    [tr('pdfRuns', l), s.rows.isEmpty ? '-' : s.rows.map((r) => r.join('   ')).join('\n')],
+    [tr('pdfResult', l), s.lines.isEmpty ? '-' : s.lines.join('\n')],
+    [tr('pdfConclusion', l), or(s.conclusion)],
+    [tr('pdfAi', l), or(s.aiSummary)],
+    [tr('pdfModel', l), s.model.isEmpty ? tr('noModel', l) : s.model],
+  ];
+}
+
+/// The plot is drawn after this section (the table of runs).
+int recordPlotAfter(Session s) => 4;

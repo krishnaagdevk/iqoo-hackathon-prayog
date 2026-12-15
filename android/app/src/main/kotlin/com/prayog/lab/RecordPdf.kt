@@ -9,34 +9,57 @@ import android.text.TextPaint
 import java.io.File
 import kotlin.math.max
 
-/** One A4 page. StaticLayout shapes Devanagari correctly. */
-fun writeRecordPdf(context: Context, title: String, sections: List<List<String>>, plot: List<Double>): String {
+private const val LEFT = 40f
+private const val WIDTH = 515
+private const val BOTTOM = 800f
+private const val PLOT_HEIGHT = 100f
+
+/** A4 pages. StaticLayout shapes Devanagari correctly. A new page starts when the next block would not fit. */
+fun writeRecordPdf(
+    context: Context, title: String, sections: List<List<String>>, plot: List<Double>, plotAfter: Int,
+): String {
     val doc = PdfDocument()
-    val page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, 1).create())
-    val canvas = page.canvas
+    var number = 1
+    var page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, number).create())
+    var y = 40f
     val body = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f }
     val head = TextPaint(body).apply { textSize = 13f; isFakeBoldText = true }
-    var y = 40f
+
+    fun newPage() {
+        doc.finishPage(page)
+        number++
+        page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, number).create())
+        y = 40f
+    }
+
     fun write(text: String, paint: TextPaint) {
-        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, 515).build()
-        canvas.save()
-        canvas.translate(40f, y)
-        layout.draw(canvas)
-        canvas.restore()
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, WIDTH).build()
+        if (y + layout.height > BOTTOM && y > 40f) newPage()
+        page.canvas.save()
+        page.canvas.translate(LEFT, y)
+        layout.draw(page.canvas)
+        page.canvas.restore()
         y += layout.height + 6
     }
-    write(title, TextPaint(head).apply { textSize = 18f })
-    for ((heading, text) in sections) {
-        write(heading, head)
-        write(text, body)
-    }
-    if (plot.size > 2 && y < 700) {
+
+    fun drawPlot() {
+        if (plot.size < 3) return
+        if (y + PLOT_HEIGHT + 10 > BOTTOM) newPage()
         val lo = plot.minOrNull()!!
         val span = max(plot.maxOrNull()!! - lo, 1.0)
         val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; strokeWidth = 1f }
-        fun px(i: Int) = 40f + 515f * i / (plot.size - 1)
-        fun py(v: Double) = (y + 100 - 100 * (v - lo) / span).toFloat()
-        for (i in 1 until plot.size) canvas.drawLine(px(i - 1), py(plot[i - 1]), px(i), py(plot[i]), line)
+        val top = y
+        fun px(i: Int) = LEFT + WIDTH * i / (plot.size - 1)
+        fun py(v: Double) = (top + PLOT_HEIGHT - PLOT_HEIGHT * (v - lo) / span).toFloat()
+        for (i in 1 until plot.size) page.canvas.drawLine(px(i - 1), py(plot[i - 1]), px(i), py(plot[i]), line)
+        y += PLOT_HEIGHT + 10
+    }
+
+    write(title, TextPaint(head).apply { textSize = 18f })
+    sections.forEachIndexed { index, (heading, text) ->
+        write(heading, head)
+        for (line in text.split("\n")) write(line, body) // line by line, so a long table can run onto the next page
+        if (index == plotAfter) drawPlot()
     }
     doc.finishPage(page)
     val file = File(context.cacheDir, "prayog-record-${System.currentTimeMillis()}.pdf")

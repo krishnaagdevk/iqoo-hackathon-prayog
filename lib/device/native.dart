@@ -34,6 +34,11 @@ class Native {
   Future<void> dim(bool on) => _device.invokeMethod('dim', {'on': on});
   Future<void> calibrateColour() => _device.invokeMethod('calibrateColour');
   Future<bool> rawField() async => await _device.invokeMethod<bool>('rawField') ?? false;
-  Future<String> writePdf(String title, List<List<String>> sections, List<double> plot) async =>
-      (await _device.invokeMethod<String>('writePdf', {'title': title, 'sections': sections, 'plot': plot}))!;
+  Future<String> writePdf(String title, List<List<String>> sections, List<double> plot, int plotAfter) async =>
+      (await _device.invokeMethod<String>('writePdf', {
+        'title': title,
+        'sections': sections,
+        'plot': plot,
+        'plotAfter': plotAfter,
+      }))!;
 }

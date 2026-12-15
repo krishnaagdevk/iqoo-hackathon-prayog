@@ -50,6 +50,33 @@ const _t = <String, List<String>>{
   ],
   'replayButton': ['Replay a recorded run', 'रिकॉर्ड किया रन दोबारा देखें'],
   'calibrate': ['Calibrate colour', 'रंग कैलिब्रेट करें'],
+  'pdfTitle': ['Prayog practical record', 'प्रयोग प्रैक्टिकल रिकॉर्ड'],
+  'pdfDate': ['Date', 'दिनांक'],
+  'pdfAim': ['Aim', 'उद्देश्य'],
+  'pdfQuestion': ['Question', 'प्रश्न'],
+  'pdfMethod': ['Method', 'विधि'],
+  'pdfRuns': ['Observations (length, period, g)', 'प्रेक्षण (लंबाई, आवर्तकाल, g)'],
+  'pdfResult': ['Result', 'परिणाम'],
+  'pdfConclusion': ['Conclusion', 'निष्कर्ष'],
+  'pdfAi': ['AI use', 'AI का उपयोग'],
+  'pdfModel': ['AI model', 'AI मॉडल'],
+  'noModel': ['none (fixed sentences)', 'कोई नहीं (तय वाक्य)'],
+  'aimPendulum': [
+    'To find g with a simple pendulum and to see how the period depends on the string length.',
+    'सरल लोलक से g ज्ञात करना और देखना कि आवर्तकाल डोरी की लंबाई पर कैसे निर्भर करता है।',
+  ],
+  'methodPendulum': [
+    'A ball on a string swings in front of the phone camera. The phone times 10 or more swings. T = 2π√(L/g) gives g.',
+    'डोरी पर लटकी गेंद फ़ोन के कैमरे के सामने झूलती है। फ़ोन 10 या अधिक दोलनों का समय मापता है। T = 2π√(L/g) से g मिलता है।',
+  ],
+  'aimMagnet': [
+    'To find how the magnetic field of a magnet falls with distance.',
+    'यह जानना कि चुंबक का क्षेत्र दूरी के साथ कैसे घटता है।',
+  ],
+  'methodMagnet': [
+    'The phone magnetometer reads the field at several distances. The earth field is subtracted and a power law is fitted.',
+    'फ़ोन का मैग्नेटोमीटर कई दूरियों पर क्षेत्र पढ़ता है। पृथ्वी का क्षेत्र घटाकर घात-नियम फ़िट किया जाता है।',
+  ],
   'labelAi': ['AI', 'AI'],
   'labelMeasured': ['Measured', 'मापा हुआ'],
   'askHint': ['Ask about this result', 'इस नतीजे के बारे में पूछें'],
@@ -118,6 +145,10 @@ String pendulumResult({
 }) => lang == 'hi'
     ? '${lengthCm.round()} cm डोरी का आवर्तकाल ${period.toStringAsFixed(2)} s है और g = ${g.toStringAsFixed(2)} ± ${sigma.toStringAsFixed(2)} m/s²।'
     : 'With a ${lengthCm.round()} cm string the period is ${period.toStringAsFixed(2)} s and g = ${g.toStringAsFixed(2)} ± ${sigma.toStringAsFixed(2)} m/s².';
+
+String aiSummaryText(int shown, int blocked, String lang) => lang == 'hi'
+    ? 'दिखाए गए AI वाक्य: $shown। रोके गए: $blocked।'
+    : 'AI sentences shown: $shown. Blocked: $blocked.';
 
 String useLength(double cm, String lang) =>
     lang == 'hi' ? '${cm.round()} cm की डोरी लटकाएँ।' : 'Hang the ${cm.round()} cm string.';
