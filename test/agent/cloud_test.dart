@@ -75,6 +75,37 @@ void main() {
     await server.close(force: true);
   });
 
+  test('the schema is also written into the prompt, for servers that ignore response_format', () async {
+    Map<String, dynamic>? body;
+    final (server, llm) = await serve((r) async {
+      body = jsonDecode(await utf8.decodeStream(r)) as Map<String, dynamic>;
+      r.response.write(reply('{"experiment":"magnet"}'));
+      await r.response.close();
+    });
+    await llm.json('Classify.', 'u', {'type': 'object', 'required': ['experiment']});
+    final system = (body!['messages'] as List).first['content'] as String;
+    expect(system, contains('Classify.'));
+    expect(system, contains('"required":["experiment"]'));
+    await server.close(force: true);
+  });
+
+  test('an empty reply (thinking used all the tokens) is an error, not a crash', () async {
+    final (server, llm) = await serve((r) async {
+      await r.drain<void>();
+      r.response.write(jsonEncode({
+        'choices': [
+          {
+            'message': {'content': null, 'reasoning_content': 'thinking'},
+            'finish_reason': 'stop',
+          },
+        ],
+      }));
+      await r.response.close();
+    });
+    expect(await problemFrom(llm.json('s', 'u', {})), LlmProblem.failed);
+    await server.close(force: true);
+  });
+
   test('streams text in pieces, including Hindi split across packets', () async {
     const parts = ['लंबी डोरी ', 'धीमी है।'];
     final (server, llm) = await serve((r) async {

@@ -69,7 +69,8 @@ class CloudLlm implements Llm {
   Future<Map<String, dynamic>> json(String system, String user, Map<String, dynamic> schema) async {
     final client = _client();
     try {
-      final res = await _post(client, '$system\nReply with only a JSON object.', user, {
+      // Some servers ignore response_format, so the schema is in the prompt as well.
+      final res = await _post(client, '$system\nReply with only a JSON object matching this schema: ${jsonEncode(schema)}', user, {
         'response_format': {
           'type': 'json_schema',
           'json_schema': {'name': 'reply', 'strict': true, 'schema': schema},
@@ -77,7 +78,8 @@ class CloudLlm implements Llm {
       });
       final choice = jsonDecode(await res.transform(utf8.decoder).join())['choices'][0];
       _checkNotCut(choice);
-      final text = choice['message']['content'] as String;
+      final text = choice['message']?['content'];
+      if (text is! String || text.isEmpty) throw const LlmException(LlmProblem.failed, 'empty reply');
       final from = text.indexOf('{'), to = text.lastIndexOf('}');
       if (from < 0 || to < from) throw const LlmException(LlmProblem.failed, 'no JSON in reply');
       return jsonDecode(text.substring(from, to + 1)) as Map<String, dynamic>;
