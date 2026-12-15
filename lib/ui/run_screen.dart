@@ -24,6 +24,8 @@ class RunScreen extends StatefulWidget {
 
 class _RunScreenState extends State<RunScreen> {
   late final _length = TextEditingController(text: lab.nextLengthCm.round().toString());
+  final _ball = TextEditingController(text: '4.0');
+  var _centre = CentreTracker();
   LabController get lab => widget.lab;
   StreamSubscription<Frame>? _frames;
   StreamSubscription<List<double>>? _field;
@@ -50,10 +52,14 @@ class _RunScreenState extends State<RunScreen> {
     if (widget.eyesFree) await lab.say(tr('setupPendulum', lab.lang));
   }
 
-  void _listen() => _frames = lab.native.bob().listen((f) {
-    setState(() => _frame = f);
-    _coach();
-  });
+  void _listen() {
+    _centre = CentreTracker();
+    _frames = lab.native.bob().listen((f) {
+      if (f.visible) _centre.add(f.sample.t, f.xNorm);
+      setState(() => _frame = f);
+      _coach();
+    });
+  }
 
   List<SetupIssue> get _issues {
     final f = _frame;
@@ -61,7 +67,7 @@ class _RunScreenState extends State<RunScreen> {
       bobVisible: f?.visible ?? false,
       bobLuma: f?.luma ?? 0,
       tiltDeg: _tilt,
-      bobXNorm: f?.xNorm ?? 0,
+      bobXNorm: _centre.middle,
     );
   }
 
@@ -70,13 +76,18 @@ class _RunScreenState extends State<RunScreen> {
     return v != null && v >= 10 && v <= 150 ? v : null;
   }
 
+  double? get _ballSize {
+    final v = double.tryParse(_ball.text);
+    return v != null && v >= 1 && v <= 8 ? v : null;
+  }
+
   /// Eyes-free: say what to fix, at most every 4 seconds.
   void _coach() {
     if (!widget.eyesFree || _measuring || lab.finished) return;
     final issues = _issues;
     var text = issues.isEmpty ? tr('start', lab.lang) : issueText(issues.first, lab.lang);
     if (issues.isNotEmpty && issues.first == SetupIssue.offCentre) {
-      text = tr(_frame!.xNorm < 0 ? 'moveLeft' : 'moveRight', lab.lang);
+      text = tr(_centre.middle < 0 ? 'moveLeft' : 'moveRight', lab.lang);
     }
     if (text == _spoken || DateTime.now().difference(_spokenAt).inSeconds < 4) return;
     _spoken = text;
@@ -86,7 +97,8 @@ class _RunScreenState extends State<RunScreen> {
 
   Future<void> _run() async {
     final cm = _lengthCm;
-    if (_measuring || cm == null || !_camera || lab.tooHot || _issues.isNotEmpty) return;
+    if (_measuring || cm == null || _ballSize == null || !_camera || lab.tooHot || _issues.isNotEmpty) return;
+    lab.ballCm = _ballSize!;
     setState(() {
       _measuring = true;
       _last = null;
@@ -97,19 +109,19 @@ class _RunScreenState extends State<RunScreen> {
     _frames = null;
     final r = await lab.measure(cm, eyesFree: widget.eyesFree);
     if (!mounted) return;
-    final more = lab.okRuns < lab.plan.valuesCm.length;
     setState(() {
       _last = r;
       _measuring = false;
-      _camera = more; // camera off before the model runs
-      if (r.ok && more) _length.text = lab.nextLengthCm.round().toString();
+      _camera = false; // camera off while the result is spoken
     });
-    if (!more) {
-      await _field?.cancel();
-      await WidgetsBinding.instance.endOfFrame;
-    }
+    await WidgetsBinding.instance.endOfFrame;
     await lab.report(r);
-    if (mounted && more) _listen();
+    if (!mounted || !lab.wantsRun) return;
+    setState(() {
+      _camera = true;
+      _length.text = lab.nextLengthCm.round().toString();
+    });
+    _listen();
   }
 
   @override
@@ -186,7 +198,17 @@ class _RunScreenState extends State<RunScreen> {
               errorText: _lengthCm == null ? 'Enter a length from 10 to 150 cm' : null,
             ),
           ),
+          TextField(
+            controller: _ball,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setState(() => lab.ballCm = _ballSize ?? lab.ballCm),
+            decoration: InputDecoration(
+              labelText: 'Ball diameter (cm)',
+              errorText: _ballSize == null ? 'Enter a size from 1 to 8 cm' : null,
+            ),
+          ),
           Text('Run ${min(lab.okRuns + 1, lab.plan.valuesCm.length)} of ${lab.plan.valuesCm.length}'),
+          if (_measuring) Text('${min(lab.swings, 10)} / 10'),
           if (lab.tooHot) Text(tr('tooHot', lab.lang)),
           for (final i in issues)
             Text(issueText(i, lab.lang), style: TextStyle(color: Theme.of(context).colorScheme.error)),
@@ -195,7 +217,9 @@ class _RunScreenState extends State<RunScreen> {
             child: const Text('Calibrate colour (ball in the middle)'),
           ),
           FilledButton(
-            onPressed: _measuring || lab.tooHot || issues.isNotEmpty || _lengthCm == null || !_camera ? null : _run,
+            onPressed: _measuring || lab.tooHot || issues.isNotEmpty || _lengthCm == null || _ballSize == null || !_camera
+                ? null
+                : _run,
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(64)),
             child: Text(
               _measuring

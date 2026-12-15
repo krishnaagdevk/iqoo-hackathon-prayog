@@ -39,6 +39,8 @@ class LabController extends ChangeNotifier {
   List<Sample> samples = [];
   List<double> plot = [];
   bool busy = false;
+  double ballCm = 4.0; // diameter of the ball, sets the pixel scale
+  int swings = 0; // live count while measuring
   int _thermal = 0;
   int get thermalStatus => _thermal;
   set thermalStatus(int s) {
@@ -149,19 +151,20 @@ class LabController extends ChangeNotifier {
     notifyListeners();
     final done = Completer<void>();
     var checkedAt = 0;
+    swings = 0;
     double? first;
     final sub = native.bob().listen((f) {
       first ??= f.sample.t;
       if (f.sample.t - first! < 1) return; // skip the hand letting go
       samples.add(f.sample);
       if (f.visible) plot.add(f.sample.x);
-      if (samples.length - checkedAt < 30) return;
+      if (samples.length - checkedAt < 15) return;
       checkedAt = samples.length;
-      final fit = estimatePeriod([
+      swings = countSwings([
         for (final s in samples)
           if (s.conf >= 0.5) s,
       ]);
-      if (fit != null && fit.cycles >= 11 && !done.isCompleted) done.complete();
+      if (swings >= 11 && !done.isCompleted) done.complete();
       notifyListeners();
     });
     await native.startRun(eyesFree: eyesFree);
@@ -174,7 +177,7 @@ class LabController extends ChangeNotifier {
   /// Judges the samples and records the numbers. Separate so tests can call it.
   RunResult addRun(double lengthCm, List<Sample> data) {
     final id = 'run${runs.length + 1}';
-    final r = analysePendulum(id, data, lengthM: lengthCm / 100);
+    final r = analysePendulum(id, data, lengthM: lengthCm / 100, bobDiameterM: ballCm / 100);
     runs.add(r);
     state = LabState.measured;
     _log(
@@ -343,7 +346,7 @@ class LabController extends ChangeNotifier {
     await File('${dir.path}/replay-${DateTime.now().millisecondsSinceEpoch}.json').writeAsString(
       jsonEncode({
         'lengthM': lengthCm / 100,
-        'bobDiameterM': 0.04,
+        'bobDiameterM': ballCm / 100,
         'samples': [
           for (final s in samples) [s.t, s.x, s.y, s.area, s.conf],
         ],
