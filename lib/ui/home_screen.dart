@@ -111,7 +111,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   style: lab.listening
                       ? IconButton.styleFrom(
                           backgroundColor: Theme.of(context).colorScheme.error,
-                          foregroundColor: Colors.black,
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .onError,
                         )
                       : null,
                   tooltip: tr(

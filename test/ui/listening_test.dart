@@ -116,8 +116,14 @@ void main() {
 
 void voiceErrors() {
   test('Android error names map to the right reason', () {
-    expect(Voice.problemFor('error_language_unavailable'), VoiceProblem.noLanguagePack);
-    expect(Voice.problemFor('error_language_not_supported'), VoiceProblem.noLanguagePack);
+    expect(
+      Voice.problemFor('error_language_unavailable'),
+      VoiceProblem.noLanguagePack,
+    );
+    expect(
+      Voice.problemFor('error_language_not_supported'),
+      VoiceProblem.noLanguagePack,
+    );
     expect(Voice.problemFor('error_permission'), VoiceProblem.noPermission);
     expect(Voice.problemFor('error_no_match'), VoiceProblem.noSpeech);
     expect(Voice.problemFor('error_speech_timeout'), VoiceProblem.noSpeech);

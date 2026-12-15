@@ -7,7 +7,7 @@ class PlotPainter extends CustomPainter {
     this.values,
     this.colour, {
     this.fit = const [],
-    this.fitColour = Colors.white,
+    this.fitColour = const Color(0xFF1E242B),
   });
   final List<double> values;
   final List<double> fit; // a fitted line over the same points, drawn on top
@@ -66,6 +66,7 @@ Widget plotBox(
             values,
             Theme.of(context).colorScheme.primary,
             fit: fit,
+            fitColour: Theme.of(context).colorScheme.secondary,
           ),
         ),
       ),
