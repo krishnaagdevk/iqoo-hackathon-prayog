@@ -3,10 +3,10 @@ import 'dart:io';
 
 import 'llm.dart';
 
-/// TEST ONLY: Ollama cloud in place of the on-device model. Sends questions off the phone.
+/// TEST ONLY: a cloud model in place of the on-device one (Gemini, DeepSeek or Ollama). Sends questions off the phone.
 /// Release builds have no INTERNET permission, so this cannot work there.
-class OllamaLlm implements Llm {
-  OllamaLlm(this.key, {required this.model, required this.url});
+class CloudLlm implements Llm {
+  CloudLlm(this.key, {required this.model, required this.url});
   final String key, model;
   final Uri url;
 
@@ -26,13 +26,17 @@ class OllamaLlm implements Llm {
       req.headers
         ..set(HttpHeaders.authorizationHeader, 'Bearer $key')
         ..contentType = ContentType.json;
+      // Ollama's own /api/chat differs from the OpenAI format that Gemini and DeepSeek use.
+      final native = url.path.endsWith('/api/chat');
       req.add(
         utf8.encode(
           jsonEncode({
             'model': model,
             'stream': false,
-            'think': false,
-            'options': {'temperature': 0, 'num_predict': 200},
+            if (native) 'think': false,
+            if (native) 'options': {'temperature': 0, 'num_predict': 200},
+            if (!native) 'temperature': 0,
+            if (!native) 'max_tokens': 1000, // room for models that think before answering
             'messages': [
               {'role': 'system', 'content': system},
               {'role': 'user', 'content': user},
@@ -42,8 +46,10 @@ class OllamaLlm implements Llm {
       );
       final res = await req.close().timeout(const Duration(seconds: 30));
       final body = await res.transform(utf8.decoder).join();
-      if (res.statusCode != 200) throw HttpException('Ollama ${res.statusCode}');
-      return (jsonDecode(body)['message']['content'] as String).trim();
+      if (res.statusCode != 200) throw HttpException('cloud model: HTTP ${res.statusCode}');
+      final reply = jsonDecode(body);
+      final message = native ? reply['message'] : reply['choices'][0]['message'];
+      return (message['content'] as String).trim();
     } finally {
       client.close();
     }
