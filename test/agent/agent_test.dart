@@ -13,7 +13,17 @@ void main() {
     expect(at(LabState.ready), {Tool.measurePendulum});
     expect(allowedTools(LabState.ready, Experiment.magnet, okRuns: 0, plannedRuns: 5), {Tool.measureMagnet});
     expect(at(LabState.measured, 1), {Tool.checkSetup});
-    expect(at(LabState.measured, 2), {Tool.checkSetup, Tool.fit, Tool.compare});
+    expect(at(LabState.measured, 2), {Tool.fit, Tool.checkSetup});
+    expect(
+      allowedTools(LabState.measured, Experiment.pendulum, okRuns: 2, plannedRuns: 2, canRepeat: false),
+      {Tool.fit},
+    );
+    expect(at(LabState.fitted, 2), {Tool.compare, Tool.saveRecord});
+    expect(
+      allowedTools(LabState.fitted, Experiment.pendulum, okRuns: 2, plannedRuns: 2, done: {Tool.compare}),
+      {Tool.saveRecord},
+    );
+    expect(allowedTools(LabState.fitted, Experiment.magnet, okRuns: 0, plannedRuns: 5), {Tool.saveRecord});
     expect(at(LabState.saved), <Tool>{});
   });
   test('next tool falls back', () async {

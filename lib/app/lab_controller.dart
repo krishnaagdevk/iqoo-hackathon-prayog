@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
@@ -69,10 +70,16 @@ class LabController extends ChangeNotifier {
     notifyListeners();
   }
   MagnetRun magnet = MagnetRun();
+  final _done = <Tool>{};
+  int _decisions = 0; // AI choices in this experiment, the plan included
+  bool _repeated = false, _repeatPending = false;
 
   int get okRuns => runs.where((r) => r.ok).length;
   double get nextLengthCm => plan.valuesCm[okRuns.clamp(0, plan.valuesCm.length - 1)];
   bool get finished => state == LabState.fitted || state == LabState.saved;
+
+  /// The next thing needed is another pendulum run.
+  bool get wantsRun => !finished && (okRuns < plan.valuesCm.length || _repeatPending);
 
   void setLang(String l) {
     lang = l;
@@ -101,6 +108,9 @@ class LabController extends ChangeNotifier {
     plot = [];
     magnet = MagnetRun();
     state = LabState.setup;
+    _done.clear();
+    _decisions = 0;
+    _repeated = _repeatPending = false;
     notifyListeners();
   }
 
@@ -123,7 +133,9 @@ class LabController extends ChangeNotifier {
       notifyListeners();
       await say(tr('unsupported', lang));
     } else {
+      final asked = _problem == null && llm.isReady;
       _reset(p);
+      if (asked) _decisions = 1;
       _log('tool', 'plan(${p.experiment.name}, ${p.valuesCm}) from "${q.trim()}"');
     }
     return p.experiment;
@@ -172,6 +184,7 @@ class LabController extends ChangeNotifier {
       runId: id,
     );
     if (r.ok) {
+      _repeatPending = false;
       ledger
         ..add(LedgerEntry('$id.l', 'string length', lengthCm, 'cm', id))
         ..add(LedgerEntry('$id.t', 'period', r.period!.value, 's', id))
@@ -188,36 +201,102 @@ class LabController extends ChangeNotifier {
       ? pendulumResult(g: r.g!.value, sigma: r.g!.sigma, period: r.period!.value, lengthCm: r.lengthM * 100, lang: lang)
       : r.issues.map((i) => issueText(i, lang)).join(' ');
 
-  /// Speaks the result and, when all lengths are done, fits and explains.
+  /// Speaks the result and, when all lengths are done, lets the agent finish.
   Future<void> report(RunResult r) async {
     _log('template', describe(r), runId: r.id);
     await say(describe(r));
     if (!r.ok || okRuns < plan.valuesCm.length) return;
-    var tool = aiAvailable
-        ? await nextTool(
-            allowedTools(state, plan.experiment, okRuns: okRuns, plannedRuns: plan.valuesCm.length),
-            'All planned runs are measured.',
-            llm,
-            onError: aiFailed,
-          )
-        : Tool.fit;
-    if (tool == Tool.checkSetup) tool = Tool.fit; // every planned run is done
-    _log('tool', tool.name);
-    final good = [
-      for (final x in runs)
-        if (x.ok) x,
-    ];
-    if (good.length >= 2 && good.first.lengthM != good.last.lengthM) {
-      final fit = fitPowerLaw([for (final x in good) (x: x.lengthM, y: x.period!.value)]);
-      ledger.add(LedgerEntry('fit.n', 'exponent of T against L', fit.exponent, '', 'fit'));
-      _log('tool', 'fit(T ∝ L^n) n=${fit.exponent.toStringAsFixed(2)}');
-      final slower =
-          (good.last.lengthM - good.first.lengthM) * (good.last.period!.value - good.first.period!.value) > 0;
-      if (slower) await say(tr('longerSlower', lang));
+    await _agent();
+  }
+
+  List<RunResult> get _good => [
+    for (final r in runs)
+      if (r.ok) r,
+  ];
+
+  /// The AI picks each next step from the allowed ones. Code does the step.
+  Future<void> _agent() async {
+    while (state != LabState.saved) {
+      final allowed = allowedTools(
+        state,
+        plan.experiment,
+        okRuns: okRuns,
+        plannedRuns: plan.valuesCm.length,
+        done: _done,
+        canRepeat: !_repeated,
+      );
+      var tool = defaultTool(allowed);
+      if (allowed.length > 1 && aiAvailable && _decisions < 4) {
+        _decisions++;
+        var failed = false;
+        tool = await nextTool(allowed, _context(), llm, onError: (e) {
+          failed = true;
+          aiFailed(e);
+        });
+        if (!failed) aiWorked();
+      }
+      _log('tool', tool.name);
+      _done.add(tool);
+      switch (tool) {
+        case Tool.checkSetup:
+          _repeated = true;
+          _repeatPending = true;
+          state = LabState.setup;
+          notifyListeners();
+          await say(tr('repeatRun', lang));
+          return;
+        case Tool.fit:
+          await _fit();
+        case Tool.compare:
+          await _compare();
+        case Tool.saveRecord:
+          await explainAndSave('Simple pendulum');
+        case Tool.measurePendulum || Tool.measureMagnet:
+          return; // never allowed once runs are done
+      }
     }
+  }
+
+  String _context() {
+    final lines = [
+      for (final r in _good)
+        'length ${(r.lengthM * 100).round()} cm, period ${r.period!.value.toStringAsFixed(3)} s, '
+            'g ${r.g!.value.toStringAsFixed(2)} ± ${r.g!.sigma.toStringAsFixed(2)}',
+    ];
+    return 'All planned runs are measured: ${lines.join('; ')}. '
+        'fit: fit the law T against L. compare: compare and average the g values. '
+        'saveRecord: explain and save. checkSetup: measure the last length once more. '
+        'Choose checkSetup only if the g values disagree by more than their uncertainty.';
+  }
+
+  Future<void> _fit() async {
+    final good = _good;
     state = LabState.fitted;
     notifyListeners();
-    await explainAndSave('Simple pendulum');
+    if (good.length < 2 || good.first.lengthM == good.last.lengthM) return;
+    final fit = fitPowerLaw([for (final x in good) (x: x.lengthM, y: x.period!.value)]);
+    ledger.add(LedgerEntry('fit.n', 'exponent of T against L', fit.exponent, '', 'fit'));
+    _log('tool', 'fit(T ∝ L^n) n=${fit.exponent.toStringAsFixed(2)}');
+    final slower = (good.last.lengthM - good.first.lengthM) * (good.last.period!.value - good.first.period!.value) > 0;
+    if (slower) await say(tr('longerSlower', lang));
+  }
+
+  Future<void> _compare() async {
+    final good = _good;
+    if (good.length < 2) return;
+    for (final a in good) {
+      for (final b in good) {
+        final limit = 3 * sqrt(a.g!.sigma * a.g!.sigma + b.g!.sigma * b.g!.sigma);
+        if ((a.g!.value - b.g!.value).abs() > limit) return say(tr('disagree', lang));
+      }
+    }
+    final mean = combine([for (final r in good) r.g!]);
+    ledger
+      ..add(LedgerEntry('g.mean', 'average g', mean.value, 'm/s²', 'fit'))
+      ..add(LedgerEntry('g.smean', 'uncertainty in average g', mean.sigma, 'm/s²', 'fit'));
+    await say(meanResult(g: mean.value, sigma: mean.sigma, lang: lang));
+    final last = good.last;
+    await say(tr(lengthShare(last.lengthM, last.fit!) > 0.5 ? 'rulerMain' : 'timingMain', lang));
   }
 
   Future<void> explainAndSave(String title) async {

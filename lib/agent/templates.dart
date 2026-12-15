@@ -34,6 +34,16 @@ const _t = <String, List<String>>{
     'Your question and the measured numbers are sent to Google Gemini. Camera and voice stay on the phone.',
     'आपका सवाल और मापी संख्याएँ Google Gemini को भेजी जाती हैं। कैमरा और आवाज़ फ़ोन में ही रहते हैं।',
   ],
+  'repeatRun': ['Let us repeat the last length to be sure.', 'पक्का करने के लिए आख़िरी लंबाई दोबारा मापें।'],
+  'disagree': [
+    'The runs do not agree, so I will not average them.',
+    'दोनों माप आपस में मेल नहीं खाते, इसलिए औसत नहीं लूँगा।',
+  ],
+  'rulerMain': [
+    'Most of the uncertainty comes from measuring the string.',
+    'ज़्यादातर अनिश्चितता डोरी की लंबाई नापने से आती है।',
+  ],
+  'timingMain': ['Most of the uncertainty comes from timing.', 'ज़्यादातर अनिश्चितता समय मापने से आती है।'],
   'tooHot': [
     'The phone is too hot. Let it cool before measuring.',
     'फ़ोन बहुत गर्म है। मापने से पहले उसे ठंडा होने दें।',
@@ -98,6 +108,10 @@ String pendulumResult({
 }) => lang == 'hi'
     ? '${lengthCm.round()} cm डोरी का आवर्तकाल ${period.toStringAsFixed(2)} s है और g = ${g.toStringAsFixed(2)} ± ${sigma.toStringAsFixed(2)} m/s²।'
     : 'With a ${lengthCm.round()} cm string the period is ${period.toStringAsFixed(2)} s and g = ${g.toStringAsFixed(2)} ± ${sigma.toStringAsFixed(2)} m/s².';
+
+String meanResult({required double g, required double sigma, required String lang}) => lang == 'hi'
+    ? 'औसत g = ${g.toStringAsFixed(2)} ± ${sigma.toStringAsFixed(2)} m/s²।'
+    : 'The average g = ${g.toStringAsFixed(2)} ± ${sigma.toStringAsFixed(2)} m/s².';
 
 String magnetResult({required double exponent, required double sigma, required String lang}) => lang == 'hi'
     ? 'क्षेत्र दूरी की घात ${exponent.toStringAsFixed(2)} ± ${sigma.toStringAsFixed(2)} के अनुसार बदलता है।'

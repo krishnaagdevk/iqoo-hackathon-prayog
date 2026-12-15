@@ -71,12 +71,16 @@ Future<ExperimentPlan> planQuestion(String q, Llm llm, {void Function(Object)? o
   }
 }
 
+/// What happens without the AI, or when its answer is not usable.
+Tool defaultTool(Set<Tool> allowed) => [
+  Tool.fit,
+  Tool.compare,
+  Tool.saveRecord,
+  Tool.checkSetup,
+].firstWhere(allowed.contains, orElse: () => allowed.first);
+
 Future<Tool> nextTool(Set<Tool> allowed, String context, Llm llm, {void Function(Object)? onError}) async {
-  final fallback = [
-    Tool.fit,
-    Tool.saveRecord,
-    Tool.checkSetup,
-  ].firstWhere(allowed.contains, orElse: () => allowed.first);
+  final fallback = defaultTool(allowed);
   if (allowed.length == 1) return allowed.first;
   try {
     final r = await llm

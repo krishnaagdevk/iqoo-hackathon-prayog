@@ -104,4 +104,45 @@ void main() {
     c.thermalStatus = 3;
     expect(c.tooHot, isTrue);
   });
+
+  Future<LabController> twoRuns(FakeLlm llm, {double secondEntered = 100}) async {
+    final c = await lab(llm);
+    await c.ask('pendulum');
+    await c.report(c.addRun(25, syntheticSwing(lengthM: .25, ampDeg: 7)));
+    await c.report(c.addRun(secondEntered, syntheticSwing(lengthM: 1, ampDeg: 5)));
+    return c;
+  }
+
+  bool has(LabController c, String id) => c.ledger.entries.any((e) => e.id == id);
+
+  test('AI can ask for one repeat, and only one', () async {
+    final llm = FakeLlm(reply: {'experiment': 'pendulum', 'tool': 'checkSetup'});
+    final c = await twoRuns(llm);
+    expect(c.wantsRun, isTrue);
+    expect(c.finished, isFalse);
+    await c.report(c.addRun(100, syntheticSwing(lengthM: 1, ampDeg: 5)));
+    expect(c.wantsRun, isFalse);
+    expect(c.state.name, 'saved');
+    expect(llm.jsonCalls, lessThanOrEqualTo(4));
+  });
+
+  test('AI can skip the comparison', () async {
+    final c = await twoRuns(FakeLlm(reply: {'experiment': 'pendulum', 'tool': 'saveRecord'}));
+    expect(c.state.name, 'saved');
+    expect(has(c, 'fit.n'), isTrue);
+    expect(has(c, 'g.mean'), isFalse);
+  });
+
+  test('without AI the comparison still happens', () async {
+    final c = await twoRuns(FakeLlm(ready: false));
+    expect(c.state.name, 'saved');
+    expect(has(c, 'g.mean'), isTrue);
+    expect(c.said.join(' '), anyOf(contains(tr('rulerMain', 'en')), contains(tr('timingMain', 'en'))));
+  });
+
+  test('runs that disagree are not averaged', () async {
+    final c = await twoRuns(FakeLlm(ready: false), secondEntered: 105);
+    expect(c.said, contains(tr('disagree', 'en')));
+    expect(has(c, 'g.mean'), isFalse);
+  });
 }
