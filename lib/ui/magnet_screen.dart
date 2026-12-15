@@ -8,6 +8,7 @@ import '../app/lab_controller.dart';
 import 'ask_box.dart';
 import 'audit_screen.dart';
 import 'plot_painter.dart';
+import 'result_card.dart';
 
 class MagnetScreen extends StatefulWidget {
   const MagnetScreen(this.lab, {super.key});
@@ -23,6 +24,9 @@ class _MagnetScreenState extends State<MagnetScreen> {
   double _strength = 0;
   bool _busy = false;
   String _message = '';
+
+  /// The step to do now: 1 find the sensor and baseline, 3 distances, 4 fit.
+  int get _step => lab.magnet.baseline == null ? 1 : (lab.magnet.readings.length < 4 ? 3 : 4);
 
   @override
   void initState() {
@@ -49,7 +53,7 @@ class _MagnetScreenState extends State<MagnetScreen> {
     if (s.isEmpty || !mounted) return;
     setState(() {
       lab.magnet.setBaseline(s);
-      _message = 'Baseline noise ${lab.magnet.noise.toStringAsFixed(2)} µT';
+      _message = baselineNoise(lab.magnet.noise, lab.lang);
     });
   }
 
@@ -82,10 +86,11 @@ class _MagnetScreenState extends State<MagnetScreen> {
     listenable: lab,
     builder: (context, _) => Scaffold(
       appBar: AppBar(
-        title: const Text('Magnet'),
+        title: Text(tr('titleMagnet', lab.lang)),
         actions: [
           IconButton(
-            tooltip: 'Audit log',
+            tooltip: tr('auditTip', lab.lang),
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             icon: const Icon(Icons.fact_check),
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AuditScreen(lab))),
           ),
@@ -94,13 +99,17 @@ class _MagnetScreenState extends State<MagnetScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text(
-            '1. Slide the magnet along the phone edge. Where the number peaks, stick tape and measure '
-            'from there.\n2. Move the magnet over 50 cm away, tape the phone down and take the baseline.\n'
-            '3. Place the magnet at each distance, pointing at the tape.\n4. Move it far away again and press Fit.',
-          ),
+          resultCard(context, lab),
+          for (var i = 1; i <= 4; i++)
+            ListTile(
+              dense: true,
+              selected: i == _step,
+              selectedColor: Theme.of(context).colorScheme.primary,
+              leading: CircleAvatar(radius: 14, child: Text('$i')),
+              title: Text(tr('magnetStep$i', lab.lang)),
+            ),
           Text('${_strength.toStringAsFixed(1)} µT', style: Theme.of(context).textTheme.displayMedium),
-          FilledButton(onPressed: _busy || lab.finished ? null : _baseline, child: const Text('Take baseline')),
+          FilledButton(onPressed: _busy || lab.finished ? null : _baseline, child: Text(tr('baselineBtn', lab.lang))),
           for (final cm in lab.plan.valuesCm)
             ListTile(
               title: Text('${cm.round()} cm'),
@@ -112,16 +121,16 @@ class _MagnetScreenState extends State<MagnetScreen> {
               ),
               trailing: OutlinedButton(
                 onPressed: _busy || lab.finished ? null : () => _measure(cm),
-                child: const Text('Measure'),
+                child: Text(tr('measureBtn', lab.lang)),
               ),
             ),
           FilledButton(
             onPressed: _busy || lab.finished || lab.magnet.readings.length < 4 ? null : _finish,
-            child: const Text('Fit'),
+            child: Text(tr('fitBtn', lab.lang)),
           ),
           if (_busy) const LinearProgressIndicator(),
           Text(_message),
-          plotBox(context, lab.plot),
+          plotBox(context, lab.plot, xLabel: tr('axisDistance', lab.lang), yLabel: tr('axisField', lab.lang), fit: lab.fitPlot),
           if (lab.finished) AskBox(lab),
           ...sayCards(lab),
         ],

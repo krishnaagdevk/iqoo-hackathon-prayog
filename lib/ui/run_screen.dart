@@ -14,6 +14,7 @@ import '../physics/types.dart';
 import 'ask_box.dart';
 import 'audit_screen.dart';
 import 'plot_painter.dart';
+import 'result_card.dart';
 
 class RunScreen extends StatefulWidget {
   const RunScreen(this.lab, {super.key, this.eyesFree = false, this.preview, this.replay, this.replaySpeed = 1});
@@ -181,7 +182,7 @@ class _RunScreenState extends State<RunScreen> {
     listenable: lab,
     builder: (context, _) => Scaffold(
       appBar: AppBar(
-        title: Text(widget.eyesFree ? 'Eyes-free pendulum' : (widget.replay != null ? 'Replay' : 'Pendulum')),
+        title: Text(tr(widget.eyesFree ? 'titleEyesFree' : (widget.replay != null ? 'titleReplay' : 'titlePendulum'), lab.lang)),
         actions: [
           if (widget.eyesFree)
             IconButton(
@@ -191,7 +192,8 @@ class _RunScreenState extends State<RunScreen> {
               onPressed: _measuring ? null : lab.native.calibrateColour,
             ),
           IconButton(
-            tooltip: 'Audit log',
+            tooltip: tr('auditTip', lab.lang),
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             icon: const Icon(Icons.fact_check),
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AuditScreen(lab))),
           ),
@@ -237,6 +239,7 @@ class _RunScreenState extends State<RunScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        resultCard(context, lab),
         if (widget.replay != null || lab.isReplay)
           Container(
             color: Theme.of(context).colorScheme.tertiaryContainer,
@@ -251,8 +254,8 @@ class _RunScreenState extends State<RunScreen> {
             keyboardType: TextInputType.number,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              labelText: 'String length, pivot to ball centre (cm)',
-              errorText: _lengthCm == null ? 'Enter a length from 10 to 150 cm' : null,
+              labelText: tr('lengthLabel', lab.lang),
+              errorText: _lengthCm == null ? tr('lengthError', lab.lang) : null,
             ),
           ),
           TextField(
@@ -261,18 +264,18 @@ class _RunScreenState extends State<RunScreen> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             onChanged: (_) => setState(() => lab.ballCm = _ballSize ?? lab.ballCm),
             decoration: InputDecoration(
-              labelText: 'Ball diameter (cm)',
-              errorText: _ballSize == null ? 'Enter a size from 1 to 8 cm' : null,
+              labelText: tr('ballLabel', lab.lang),
+              errorText: _ballSize == null ? tr('ballError', lab.lang) : null,
             ),
           ),
-          Text('Run ${min(lab.okRuns + 1, lab.plan.valuesCm.length)} of ${lab.plan.valuesCm.length}'),
+          Text(runOf(min(lab.okRuns + 1, lab.plan.valuesCm.length), lab.plan.valuesCm.length, lab.lang)),
           if (_measuring) Text('${min(lab.swings, 10)} / 10'),
           if (lab.tooHot) Text(tr('tooHot', lab.lang)),
           for (final i in issues)
             Text(issueText(i, lab.lang), style: TextStyle(color: Theme.of(context).colorScheme.error)),
           OutlinedButton(
             onPressed: _measuring ? null : lab.native.calibrateColour,
-            child: const Text('Calibrate colour (ball in the middle)'),
+            child: Text(tr('calibrateLong', lab.lang)),
           ),
           FilledButton(
             onPressed: _measuring || lab.tooHot || issues.isNotEmpty || _lengthCm == null || _ballSize == null || !_live
@@ -284,18 +287,18 @@ class _RunScreenState extends State<RunScreen> {
                   ? tr('measuring', lab.lang)
                   : _last != null && !_last!.ok
                   ? tr('tryAgain', lab.lang)
-                  : 'Start',
+                  : tr('startBtn', lab.lang),
             ),
           ),
         ],
-        plotBox(context, lab.plot),
+        plotBox(context, lab.plot, xLabel: tr('axisTime', lab.lang), yLabel: tr('axisPosition', lab.lang)),
         if (lab.basicMode) Text(tr('ai_${lab.aiProblem!.name}', lab.lang)),
         if (lab.finished) AskBox(lab),
         ...sayCards(lab),
         if (kDebugMode && lab.samples.isNotEmpty && !_measuring && _last != null)
           TextButton(
             onPressed: () async => lab.saveReplay((await getExternalStorageDirectory())!, _last!.lengthM * 100),
-            child: const Text('Save replay (debug)'),
+            child: Text(tr('saveReplayDebug', lab.lang)),
           ),
       ],
     );

@@ -48,6 +48,7 @@ class LabController extends ChangeNotifier {
   bool isReplay = false; // stays true until the next experiment is started
   List<Sample> samples = [];
   List<double> plot = [];
+  List<double> fitPlot = []; // the fitted line, same points as [plot], magnet only
   bool busy = false;
   double ballCm = 4.0; // diameter of the ball, sets the pixel scale
   int swings = 0; // live count while measuring
@@ -167,6 +168,7 @@ class LabController extends ChangeNotifier {
     ledger.clear();
     samples = [];
     plot = [];
+    fitPlot = [];
     magnet = MagnetRun();
     state = LabState.setup;
     isReplay = false;
@@ -467,7 +469,9 @@ class LabController extends ChangeNotifier {
     }
     _log('tool', 'fit(B ∝ d^n) n=${fit.exponent.toStringAsFixed(2)}, raw sensor: ${await native.rawField()}');
     state = LabState.fitted;
-    plot = [for (final r in magnet.readings) r.field];
+    final sorted = [...magnet.readings]..sort((a, b) => a.cm.compareTo(b.cm));
+    plot = [for (final r in sorted) r.field];
+    fitPlot = [for (final r in sorted) fit.k * pow(r.cm, fit.exponent).toDouble()];
     _fixedConclusion = tr('fieldFalls', lang);
     await say('${magnetResult(exponent: fit.exponent, sigma: fit.sigma, lang: lang)} $_fixedConclusion');
     await explainAndSave('Magnet field');

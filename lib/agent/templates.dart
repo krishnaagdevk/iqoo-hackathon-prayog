@@ -77,6 +77,67 @@ const _t = <String, List<String>>{
     'The phone magnetometer reads the field at several distances. The earth field is subtracted and a power law is fitted.',
     'फ़ोन का मैग्नेटोमीटर कई दूरियों पर क्षेत्र पढ़ता है। पृथ्वी का क्षेत्र घटाकर घात-नियम फ़िट किया जाता है।',
   ],
+  'purpose': [
+    'Your phone is the physics lab. Ask a question or pick an experiment.',
+    'आपका फ़ोन ही भौतिकी की प्रयोगशाला है। सवाल पूछें या प्रयोग चुनें।',
+  ],
+  'questionHint': ['Or type a question', 'या अपना सवाल लिखें'],
+  'cardPendulum': ['Pendulum', 'लोलक'],
+  'cardEyesFree': ['Pendulum without looking', 'बिना देखे लोलक'],
+  'cardMagnet': ['Magnet', 'चुंबक'],
+  'cardRecords': ['Records', 'रिकॉर्ड'],
+  'recordsTitle': ['Records', 'रिकॉर्ड'],
+  'shareTip': ['Share PDF', 'PDF साझा करें'],
+  'noRecords': ['No records yet', 'अभी कोई रिकॉर्ड नहीं'],
+  'langSwitch': ['Language', 'भाषा'],
+  'titlePendulum': ['Pendulum', 'लोलक'],
+  'titleEyesFree': ['Pendulum without looking', 'बिना देखे लोलक'],
+  'titleReplay': ['Replay', 'रीप्ले'],
+  'titleMagnet': ['Magnet', 'चुंबक'],
+  'auditTip': ['Audit log', 'ऑडिट लॉग'],
+  'lengthLabel': [
+    'String length, pivot to ball centre (cm)',
+    'डोरी की लंबाई, धुरी से गेंद के केंद्र तक (cm)',
+  ],
+  'lengthError': ['Enter a length from 10 to 150 cm', '10 से 150 cm के बीच लंबाई लिखें'],
+  'ballLabel': ['Ball diameter (cm)', 'गेंद का व्यास (cm)'],
+  'ballError': ['Enter a size from 1 to 8 cm', '1 से 8 cm के बीच आकार लिखें'],
+  'calibrateLong': ['Calibrate colour (ball in the middle)', 'रंग कैलिब्रेट करें (गेंद बीच में)'],
+  'startBtn': ['Start', 'शुरू करें'],
+  'saveReplayDebug': ['Save replay (debug)', 'रीप्ले सहेजें (डीबग)'],
+  'baselineBtn': ['Take baseline', 'आधार माप लें'],
+  'measureBtn': ['Measure', 'मापें'],
+  'fitBtn': ['Fit', 'फ़िट करें'],
+  'magnetStep1': [
+    'Slide the magnet along the phone edge. Where the number peaks, stick tape and measure from there.',
+    'चुंबक को फ़ोन के किनारे पर सरकाएँ। जहाँ संख्या सबसे अधिक हो वहाँ टेप लगाएँ और वहीं से नापें।',
+  ],
+  'magnetStep2': [
+    'Move the magnet over 50 cm away, tape the phone down and take the baseline.',
+    'चुंबक को 50 cm से अधिक दूर ले जाएँ, फ़ोन को टेप से टिकाएँ और आधार माप लें।',
+  ],
+  'magnetStep3': [
+    'Place the magnet at each distance, pointing at the tape.',
+    'चुंबक को हर दूरी पर रखें, टेप की ओर इशारा करते हुए।',
+  ],
+  'magnetStep4': [
+    'Move it far away again and press Fit.',
+    'उसे फिर दूर ले जाएँ और फ़िट करें दबाएँ।',
+  ],
+  'resultTitle': ['Result', 'परिणाम'],
+  'resultMagnet': ['Field changes with distance to this power.', 'क्षेत्र दूरी की इस घात के अनुसार बदलता है।'],
+  'axisTime': ['time', 'समय'],
+  'axisPosition': ['ball position (px)', 'गेंद की स्थिति (px)'],
+  'axisDistance': ['distance (cm)', 'दूरी (cm)'],
+  'axisField': ['field (µT)', 'क्षेत्र (µT)'],
+  'auditTitle': ['Audit log', 'ऑडिट लॉग'],
+  'firewallHint': [
+    'Test the firewall: type a sentence with a number',
+    'फ़ायरवॉल जाँचें: संख्या वाला वाक्य लिखें',
+  ],
+  'testAllowed': ['TEST: allowed', 'जाँच: अनुमत'],
+  'testBlocked': ['TEST: blocked', 'जाँच: रोका गया'],
+  'measuredNumbers': ['Measured numbers', 'मापी संख्याएँ'],
   'labelAi': ['AI', 'AI'],
   'labelMeasured': ['Measured', 'मापा हुआ'],
   'askHint': ['Ask about this result', 'इस नतीजे के बारे में पूछें'],
@@ -145,6 +206,13 @@ String pendulumResult({
 }) => lang == 'hi'
     ? '${lengthCm.round()} cm डोरी का आवर्तकाल ${period.toStringAsFixed(2)} s है और g = ${g.toStringAsFixed(2)} ± ${sigma.toStringAsFixed(2)} m/s²।'
     : 'With a ${lengthCm.round()} cm string the period is ${period.toStringAsFixed(2)} s and g = ${g.toStringAsFixed(2)} ± ${sigma.toStringAsFixed(2)} m/s².';
+
+String runOf(int n, int total, String lang) => lang == 'hi' ? 'माप $n / $total' : 'Run $n of $total';
+
+String baselineNoise(double ut, String lang) =>
+    lang == 'hi' ? 'आधार का शोर ${ut.toStringAsFixed(2)} µT' : 'Baseline noise ${ut.toStringAsFixed(2)} µT';
+
+String aiOnline(String name, String lang) => lang == 'hi' ? 'AI: $name (ऑनलाइन)' : 'AI: $name (online)';
 
 String aiSummaryText(int shown, int blocked, String lang) => lang == 'hi'
     ? 'दिखाए गए AI वाक्य: $shown। रोके गए: $blocked।'

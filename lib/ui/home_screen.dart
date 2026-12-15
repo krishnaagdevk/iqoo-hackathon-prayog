@@ -19,6 +19,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final _question = TextEditingController();
   List<Recording> _recordings = [];
+  LabController get lab => widget.lab;
 
   @override
   void initState() {
@@ -27,7 +28,6 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) setState(() => _recordings = r);
     });
   }
-  LabController get lab => widget.lab;
 
   void _open(Experiment e, {bool eyesFree = false}) {
     if (e == Experiment.unsupported) return;
@@ -48,12 +48,12 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _listen() async {
     final q = await lab.voice.listen(lang: lab.lang);
     if (!mounted) return;
-    if (q == null) return lab.say(tr('notHeard', lab.lang));
+    if (q == null) return lab.say(tr('notHeard', lab.lang), record: false);
     _question.text = q;
     await _ask(q);
   }
 
-  Widget _button(String label, IconData icon, VoidCallback onPressed) => Padding(
+  Widget _card(String label, IconData icon, VoidCallback onPressed) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: FilledButton.tonalIcon(
       onPressed: onPressed,
@@ -67,64 +67,69 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: lab,
     builder: (context, _) => Scaffold(
-      appBar: AppBar(
-        title: const Text('Prayog'),
-        actions: [
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'hi', label: Text('हिं')),
-              ButtonSegment(value: 'en', label: Text('EN')),
-            ],
-            selected: {lab.lang},
-            onSelectionChanged: (s) => lab.setLang(s.first),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Prayog')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: SegmentedButton<String>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: 'hi', label: Text('हिं')),
+                ButtonSegment(value: 'en', label: Text('EN')),
+              ],
+              selected: {lab.lang},
+              onSelectionChanged: (s) => lab.setLang(s.first),
+            ),
+          ),
+          Text(tr('purpose', lab.lang), style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 12),
           Center(
             child: IconButton.filled(
               iconSize: 64,
-              tooltip: 'Ask by voice',
+              constraints: const BoxConstraints(minWidth: 96, minHeight: 96),
+              tooltip: tr('askVoice', lab.lang),
               onPressed: lab.busy ? null : _listen,
               icon: const Icon(Icons.mic),
             ),
           ),
+          const SizedBox(height: 8),
           TextField(
             controller: _question,
-            decoration: const InputDecoration(labelText: 'या सवाल लिखें / or type a question'),
+            decoration: InputDecoration(labelText: tr('questionHint', lab.lang)),
             onSubmitted: _ask,
           ),
           if (lab.busy) const LinearProgressIndicator(),
-          Text(
-            lab.aiProblem == null ? 'AI: ${lab.llm.name} (online)' : tr('ai_${lab.aiProblem!.name}', lab.lang),
-          ),
-          Text(tr('aiNotice', lab.lang), style: Theme.of(context).textTheme.bodySmall),
-          if (lab.said.isNotEmpty) Text(lab.said.last),
-          const SizedBox(height: 16),
-          _button('Pendulum / लोलक', Icons.timelapse, () {
+          if (lab.caption.isNotEmpty) Text(lab.caption),
+          const SizedBox(height: 12),
+          _card(tr('cardPendulum', lab.lang), Icons.timelapse, () {
             lab.start(Experiment.pendulum);
             _open(Experiment.pendulum);
           }),
-          _button('Eyes-free pendulum / बिना देखे', Icons.hearing, () {
+          _card(tr('cardEyesFree', lab.lang), Icons.hearing, () {
             lab.start(Experiment.pendulum);
             _open(Experiment.pendulum, eyesFree: true);
           }),
-          _button('Magnet / चुंबक', Icons.explore, () {
+          _card(tr('cardMagnet', lab.lang), Icons.explore, () {
             lab.start(Experiment.magnet);
             _open(Experiment.magnet);
           }),
-          if (_recordings.isNotEmpty)
-            _button(tr('replayButton', lab.lang), Icons.replay, () {
-              lab.start(Experiment.pendulum);
-              Navigator.push(context, MaterialPageRoute(builder: (_) => RunScreen(lab, replay: _recordings)));
-            }),
-          _button(
-            'Records / रिकॉर्ड',
+          _card(
+            tr('cardRecords', lab.lang),
             Icons.folder,
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => RecordsScreen(lab))),
           ),
+          if (_recordings.isNotEmpty)
+            _card(tr('replayButton', lab.lang), Icons.replay, () {
+              lab.start(Experiment.pendulum);
+              Navigator.push(context, MaterialPageRoute(builder: (_) => RunScreen(lab, replay: _recordings)));
+            }),
+          const SizedBox(height: 12),
+          Text(
+            lab.aiProblem == null ? aiOnline(lab.llm.name, lab.lang) : tr('ai_${lab.aiProblem!.name}', lab.lang),
+          ),
+          Text(tr('aiNotice', lab.lang), style: Theme.of(context).textTheme.bodySmall),
         ],
       ),
     ),
@@ -147,7 +152,7 @@ class RecordsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Records')),
+    appBar: AppBar(title: Text(tr('recordsTitle', lab.lang))),
     body: FutureBuilder(
       future: lab.store.list(),
       builder: (context, snap) => ListView(
@@ -157,12 +162,13 @@ class RecordsScreen extends StatelessWidget {
               title: Text(s.title),
               subtitle: Text(s.when.toString().substring(0, 16)),
               trailing: IconButton(
-                tooltip: 'Share PDF',
+                tooltip: tr('shareTip', lab.lang),
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 icon: const Icon(Icons.picture_as_pdf),
                 onPressed: () => _share(s),
               ),
             ),
-          if (snap.data?.isEmpty ?? false) const ListTile(title: Text('No records yet')),
+          if (snap.data?.isEmpty ?? false) ListTile(title: Text(tr('noRecords', lab.lang))),
         ],
       ),
     ),

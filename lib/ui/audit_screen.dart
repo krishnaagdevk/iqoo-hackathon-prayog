@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../agent/firewall.dart';
+import '../agent/templates.dart';
 import '../app/lab_controller.dart';
 
 class AuditScreen extends StatefulWidget {
@@ -15,22 +16,27 @@ class _AuditScreenState extends State<AuditScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ledger = widget.lab.ledger;
+    final lab = widget.lab;
+    final ledger = lab.ledger;
     return Scaffold(
-      appBar: AppBar(title: const Text('Audit log')),
+      appBar: AppBar(title: Text(tr('auditTitle', lab.lang))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           TextField(
-            decoration: const InputDecoration(labelText: 'Test the firewall: type a sentence with a number'),
+            decoration: InputDecoration(labelText: tr('firewallHint', lab.lang)),
             onSubmitted: (s) {
               final v = checkSentence(s, ledger.entries);
-              setState(() => _verdict = v.ok ? 'TEST: allowed' : 'TEST: blocked ${v.offending.join(', ')}');
+              setState(
+                () => _verdict = v.ok
+                    ? tr('testAllowed', lab.lang)
+                    : '${tr('testBlocked', lab.lang)} ${v.offending.join(', ')}',
+              );
             },
           ),
           Text(_verdict, style: Theme.of(context).textTheme.titleMedium),
           const Divider(),
-          const Text('Measured numbers'),
+          Text(tr('measuredNumbers', lab.lang)),
           for (final e in ledger.entries) Text('${e.source}  ${e.label} = ${e.value.toStringAsFixed(3)} ${e.unit}'),
           const Divider(),
           for (final e in ledger.events)

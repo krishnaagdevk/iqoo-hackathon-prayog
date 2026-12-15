@@ -7,6 +7,7 @@ import 'app/session_store.dart';
 import 'device/native.dart';
 import 'device/voice.dart';
 import 'ui/home_screen.dart';
+import 'ui/theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,7 +27,7 @@ void main() {
   runApp(
     MaterialApp(
       title: 'Prayog',
-      theme: ThemeData(colorSchemeSeed: Colors.indigo, brightness: Brightness.dark),
+      theme: prayogTheme(),
       home: HomeScreen(lab),
     ),
   );

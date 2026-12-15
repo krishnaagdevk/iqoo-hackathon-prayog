@@ -43,6 +43,9 @@ class FakeVoice extends Voice {
   final spoken = <String>[];
   Completer<void>? gate;
   int stops = 0;
+  String? heard; // what listen() returns; null means nothing was heard
+  @override
+  Future<String?> listen({required String lang}) async => heard;
   @override
   Future<void> speak(String text, {required String lang}) async {
     spoken.add(text);
