@@ -1,0 +1,202 @@
+[
+ {
+  "lang": "hi",
+  "q": "क्या लंबी डोरी से झूला धीमा होता है?",
+  "expect": "pendulum"
+ },
+ {
+  "lang": "hi",
+  "q": "लोलक का आवर्तकाल कैसे निकालते हैं?",
+  "expect": "pendulum"
+ },
+ {
+  "lang": "hi",
+  "q": "पृथ्वी चीज़ों को कितनी तेज़ी से नीचे खींचती है?",
+  "expect": "pendulum"
+ },
+ {
+  "lang": "hi",
+  "q": "धागे की लंबाई बढ़ाने पर दोलन का समय क्या होगा?",
+  "expect": "pendulum"
+ },
+ {
+  "lang": "hi",
+  "q": "चुंबक को दूर ले जाने पर क्या होता है?",
+  "expect": "magnet"
+ },
+ {
+  "lang": "hi",
+  "q": "चुंबकीय क्षेत्र दूरी के साथ कैसे घटता है?",
+  "expect": "magnet"
+ },
+ {
+  "lang": "hi",
+  "q": "लोहे को खींचने वाले पत्थर का असर दूर जाने पर कैसे बदलता है?",
+  "expect": "magnet"
+ },
+ {
+  "lang": "hi",
+  "q": "भारी गेंद लटकाने पर समय बदलेगा क्या?",
+  "expect": "pendulum"
+ },
+ {
+  "lang": "hi",
+  "q": "पृथ्वी का गुरुत्वाकर्षण कितना है?",
+  "expect": "pendulum"
+ },
+ {
+  "lang": "hi",
+  "q": "आज मौसम कैसा है?",
+  "expect": "unsupported"
+ },
+ {
+  "lang": "hi",
+  "q": "क्रिकेट मैच कौन जीता?",
+  "expect": "unsupported"
+ },
+ {
+  "lang": "hi",
+  "q": "पानी का रासायनिक सूत्र क्या है?",
+  "expect": "unsupported"
+ },
+ {
+  "lang": "hi",
+  "q": "मुझे एक कविता सुनाओ।",
+  "expect": "unsupported"
+ },
+ {
+  "lang": "hi",
+  "q": "प्रकाश की गति कितनी होती है?",
+  "expect": "unsupported"
+ },
+ {
+  "lang": "hi",
+  "q": "भारत की राजधानी क्या है?",
+  "expect": "unsupported"
+ },
+ {
+  "lang": "hinglish",
+  "q": "lambi dori se jhoola dheema hota hai kya?",
+  "expect": "pendulum"
+ },
+ {
+  "lang": "hinglish",
+  "q": "chumbak door le jaane par kya hota hai?",
+  "expect": "magnet"
+ },
+ {
+  "lang": "hinglish",
+  "q": "lolak ka time period kaise nikalein?",
+  "expect": "pendulum"
+ },
+ {
+  "lang": "hinglish",
+  "q": "gurutva ka maan kaise maapein?",
+  "expect": "pendulum"
+ },
+ {
+  "lang": "hinglish",
+  "q": "dhaga lamba karne par kya hoga?",
+  "expect": "pendulum"
+ },
+ {
+  "lang": "hinglish",
+  "q": "magnet ka field door jaane par kam kyun hota hai?",
+  "expect": "magnet"
+ },
+ {
+  "lang": "hinglish",
+  "q": "ball ko latka kar uska time kaise napein?",
+  "expect": "pendulum"
+ },
+ {
+  "lang": "hinglish",
+  "q": "aaj ka weather kaisa hai?",
+  "expect": "unsupported"
+ },
+ {
+  "lang": "hinglish",
+  "q": "cricket match kaun jeeta?",
+  "expect": "unsupported"
+ },
+ {
+  "lang": "hinglish",
+  "q": "mujhe ek joke sunao",
+  "expect": "unsupported"
+ },
+ {
+  "lang": "en",
+  "q": "Does a longer string make the swing slower?",
+  "expect": "pendulum"
+ },
+ {
+  "lang": "en",
+  "q": "How do I measure g with a pendulum?",
+  "expect": "pendulum"
+ },
+ {
+  "lang": "en",
+  "q": "What happens to the period if I make the string shorter?",
+  "expect": "pendulum"
+ },
+ {
+  "lang": "en",
+  "q": "How does a magnet's field change with distance?",
+  "expect": "magnet"
+ },
+ {
+  "lang": "en",
+  "q": "Why does the magnet get weaker when I move it away?",
+  "expect": "magnet"
+ },
+ {
+  "lang": "en",
+  "q": "Does the pull of a fridge decoration fall off with the square or the cube of distance?",
+  "expect": "magnet"
+ },
+ {
+  "lang": "en",
+  "q": "What is the acceleration due to gravity?",
+  "expect": "pendulum"
+ },
+ {
+  "lang": "en",
+  "q": "How long does one back-and-forth take for a 1 m rope?",
+  "expect": "pendulum"
+ },
+ {
+  "lang": "en",
+  "q": "Who won the cricket match?",
+  "expect": "unsupported"
+ },
+ {
+  "lang": "en",
+  "q": "What is the capital of France?",
+  "expect": "unsupported"
+ },
+ {
+  "lang": "en",
+  "q": "Explain photosynthesis.",
+  "expect": "unsupported"
+ },
+ {
+  "lang": "en",
+  "q": "What is the speed of light?",
+  "expect": "unsupported"
+ },
+ {
+  "lang": "en",
+  "q": "Write me a poem about rain.",
+  "expect": "unsupported"
+ },
+ {
+  "lang": "en",
+  "q": "How do I balance a chemical equation?",
+  "expect": "unsupported"
+ },
+ {
+  "lang": "en",
+  "q": "Tell me a joke.",
+  "expect": "unsupported"
+ }
+]
